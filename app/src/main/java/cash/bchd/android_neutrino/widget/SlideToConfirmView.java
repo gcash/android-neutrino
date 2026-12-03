@@ -6,6 +6,7 @@ import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Build;
+import android.text.Layout;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -24,6 +25,9 @@ import cash.bchd.android_neutrino.R;
  * is called, so a payment can't be sent twice by sliding again while it is being sent.
  *
  * With touch exploration on, such as with TalkBack, a double tap confirms.
+ *
+ * Its thumb narrows, to no less than 64dp, when its words, centered on the track, wouldn't clear
+ * it at its full width, as on a small screen or with large text.
  */
 public class SlideToConfirmView extends FrameLayout {
 
@@ -37,9 +41,16 @@ public class SlideToConfirmView extends FrameLayout {
     // The fraction of the track the thumb has to be slid across to confirm.
     private static final float CONFIRM_THRESHOLD = 0.85f;
     private static final long ANIMATION_MILLIS = 150;
+    private static final int MIN_THUMB_DP = 64;
+    // The room kept between the thumb and the words.
+    private static final int GAP_DP = 8;
 
     private final TextView label;
     private final ImageView thumb;
+    // The thumb's width when the words clear it, and the narrowest it gets when they wouldn't.
+    private final int thumbWidth;
+    private final int minThumbWidth;
+    private final int gap;
     private OnConfirmListener listener;
     private boolean confirmed;
     private float downX;
@@ -59,7 +70,9 @@ public class SlideToConfirmView extends FrameLayout {
         int trackBackground = a.getResourceId(R.styleable.SlideToConfirmView_slideTrackBackground, R.drawable.shape_rounded);
         int thumbBackground = a.getResourceId(R.styleable.SlideToConfirmView_slideThumbBackground, R.drawable.shape_button);
         int thumbIcon = a.getResourceId(R.styleable.SlideToConfirmView_slideThumbIcon, 0);
-        int thumbWidth = a.getDimensionPixelSize(R.styleable.SlideToConfirmView_slideThumbWidth, Math.round(80 * density));
+        thumbWidth = a.getDimensionPixelSize(R.styleable.SlideToConfirmView_slideThumbWidth, Math.round(80 * density));
+        minThumbWidth = Math.min(thumbWidth, Math.round(MIN_THUMB_DP * density));
+        gap = Math.round(GAP_DP * density);
         int thumbPadding = a.getDimensionPixelSize(R.styleable.SlideToConfirmView_slideThumbPadding, Math.round(12 * density));
         a.recycle();
 
@@ -88,6 +101,19 @@ public class SlideToConfirmView extends FrameLayout {
         thumb.setPadding(thumbPadding, thumbPadding, thumbPadding, thumbPadding);
         thumb.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(thumb, new LayoutParams(thumbWidth, LayoutParams.MATCH_PARENT, Gravity.START | Gravity.CENTER_VERTICAL));
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int width = thumbWidth;
+        if (MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            int track = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
+            float words = Layout.getDesiredWidth(label.getText(), label.getPaint());
+            int clear = (int) ((track - words) / 2) - gap;
+            width = Math.max(minThumbWidth, Math.min(thumbWidth, clear));
+        }
+        thumb.getLayoutParams().width = width;
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
     public void setOnConfirmListener(OnConfirmListener listener) {
