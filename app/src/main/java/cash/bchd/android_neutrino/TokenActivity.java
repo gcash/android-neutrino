@@ -76,6 +76,9 @@ public class TokenActivity extends AppCompatActivity {
     static final String EXTRA_CATEGORY = "category";
     // Whether the screen shows the token's NFTs, rather than its history.
     static final String EXTRA_COLLECTION = "collection";
+    // A payment link for the token, which the screen opens its send screen with as it opens, so
+    // that Back from that goes to it, or, for a collection, sends the NFTs picked to.
+    static final String EXTRA_SEND_LINK = "sendLink";
     // The kind the screen became, which a screen made anew keeps, whatever the wallet last saved.
     private static final String EXTRA_KIND = "kind";
 
@@ -113,6 +116,9 @@ public class TokenActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
                     sent = true;
+                    // A link is paid once, also by the screen made anew.
+                    sendLink = null;
+                    getIntent().removeExtra(EXTRA_SEND_LINK);
                     if (picking != null) {
                         picking.finish();
                     }
@@ -129,6 +135,8 @@ public class TokenActivity extends AppCompatActivity {
                 }
             });
     private static final String STATE_PICKED = "picked";
+    // The payment link the screen opened with, which the NFTs picked on a collection's go to.
+    private String sendLink;
     // Those of the transactions the main screen saved that changed the token, as they keep the
     // fiat values and memos that the wallet doesn't have, with what the wallet told since, or null
     // until the screen has them.
@@ -167,31 +175,26 @@ public class TokenActivity extends AppCompatActivity {
     static final long FETCH_WAIT_MS = 120_000;
 
     /**
-     * open opens the screen of a token on the Tokens page: that of its NFTs for a category that
-     * has no fungible tokens, and the token's own screen otherwise.
+     * open opens the screen of a token on the Tokens page: its only NFT's for a category held as
+     * one NFT alone, and the token's own otherwise, a collection's for one held only as NFTs.
      */
     static void open(Context context, TokenBalance token) {
-        if (token.amount == 0 && token.nfts > 0) {
-            openNfts(context, token);
-            return;
-        }
-        Intent intent = new Intent(context, TokenActivity.class);
-        intent.putExtra(EXTRA_CATEGORY, token.category);
-        context.startActivity(intent);
-    }
-
-    /**
-     * openNfts opens the screen of the token's only NFT, or else its collection's.
-     */
-    static void openNfts(Context context, TokenBalance token) {
-        if (token.collection.size() == 1) {
+        if (token.amount == 0 && token.nfts > 0 && token.collection.size() == 1) {
             NftActivity.open(context, token.category, token.collection.get(0));
             return;
         }
+        context.startActivity(pageIntent(context, token));
+    }
+
+    /**
+     * pageIntent returns the intent that opens the token's screen, a collection's for one held
+     * only as NFTs.
+     */
+    static Intent pageIntent(Context context, TokenBalance token) {
         Intent intent = new Intent(context, TokenActivity.class);
         intent.putExtra(EXTRA_CATEGORY, token.category);
-        intent.putExtra(EXTRA_COLLECTION, true);
-        context.startActivity(intent);
+        intent.putExtra(EXTRA_COLLECTION, token.amount == 0 && token.nfts > 0);
+        return intent;
     }
 
     /**
@@ -313,9 +316,21 @@ public class TokenActivity extends AppCompatActivity {
         findViewById(R.id.tokenSend).setOnClickListener(v -> send());
         showToken(tokens);
         askWallet();
+        sendLink = getIntent().getStringExtra(EXTRA_SEND_LINK);
         if (kind != Kind.FUNGIBLE && savedInstanceState != null && savedInstanceState.getStringArrayList(STATE_PICKED) != null) {
             picks.restore(savedInstanceState.getStringArrayList(STATE_PICKED));
             startPicking();
+        } else if (savedInstanceState == null && sendLink != null) {
+            if (kind == Kind.NFTS) {
+                // A link that names no NFT, for a collection: the NFTs to send are picked.
+                startPicking();
+                Snackbar snackbar = Snackbar.make(layout, R.string.payment_link_pick_nfts, Snackbar.LENGTH_LONG);
+                snackbar.setTextMaxLines(5);
+                snackbar.show();
+            } else {
+                sendScreen.launch(TokenSendActivity.fungible(this, category, settings.getFeePerByte())
+                        .putExtra(TokenSendActivity.EXTRA_LINK, sendLink));
+            }
         }
     }
 
@@ -328,7 +343,13 @@ public class TokenActivity extends AppCompatActivity {
             List<TokenNft> picked = held != null ? picks.inOrder(nfts.nfts(), held.collection)
                     : Collections.emptyList();
             if (!picked.isEmpty()) {
-                sendScreen.launch(TokenSendActivity.nfts(this, category, picked, settings.getFeePerByte()));
+                Intent sendNfts = TokenSendActivity.nfts(this, category, picked, settings.getFeePerByte());
+                // Only a collection's link, which started the picking, goes to the NFTs picked; a
+                // token held both ways opened its send screen for the amount with it.
+                if (sendLink != null && kind == Kind.NFTS) {
+                    sendNfts.putExtra(TokenSendActivity.EXTRA_LINK, sendLink);
+                }
+                sendScreen.launch(sendNfts);
             }
         } else if (picking == null && kind != Kind.NFTS && held != null && held.amount > 0) {
             sendScreen.launch(TokenSendActivity.fungible(this, category, settings.getFeePerByte()));
@@ -397,6 +418,8 @@ public class TokenActivity extends AppCompatActivity {
             return;
         }
         picking.setTitle(getResources().getQuantityString(R.plurals.nfts_selected, picks.size(), picks.size()));
+        // Picked to pay a payment link, which the bar says while they're picked.
+        picking.setSubtitle(sendLink != null && kind == Kind.NFTS ? getString(R.string.picking_for_link) : null);
         picking.invalidate();
         nfts.setPicked(picks.keys());
         updateSend();

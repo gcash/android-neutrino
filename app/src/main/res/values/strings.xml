@@ -180,7 +180,25 @@
     <string name="switch_to_test_network_message">The app restarts on %1$s with a wallet of its own, for test coins, which have no value. Your %2$s wallet stays as it is, and you can switch back here.</string>
     <string name="switch_to_mainnet_message">The app restarts with your mainnet wallet. Your %1$s wallet stays as it is, and you can switch back here.</string>
     <string name="payment_link_other_network">This payment link is for %1$s, and the wallet is on %2$s. Switch networks in Settings to pay it.</string>
-    <string name="payment_link_tokens">This payment link asks for CashTokens, which the wallet can\'t send yet.</string>
+    <string name="payment_link_tokens">This payment link asks for tokens. Scan it from the main screen, or paste it into the token\'s send screen.</string>
+    <string name="payment_link_token_request">This payment link asks for tokens through a payment request, which the wallet can\'t pay yet.</string>
+    <string name="payment_link_token_not_held">This wallet doesn\'t hold the token this link asks for.</string>
+    <string name="payment_link_nft_not_held">This wallet doesn\'t hold the NFT this link asks for.</string>
+    <string name="payment_link_asks_bch">This payment link asks for BCH. Pay it from the main screen\'s Send.</string>
+    <string name="payment_link_amount_not_held">This wallet holds this token only as NFTs, and the link asks for an amount of it.</string>
+    <string name="picking_for_link">For a payment link</string>
+    <string name="payment_link_pick_nfts">This payment link names no NFT. Select the NFTs to send to it.</string>
+    <string name="payment_link_other_token">This payment link is for a different token.</string>
+    <string name="payment_link_other_nft">This payment link is for a different NFT.</string>
+    <string name="payment_link_asks_nft">This payment link asks for an NFT. Scan it from the main screen to send it.</string>
+    <string name="payment_link_asks_amount">This payment link asks for an amount of the token. Scan it from the main screen to send it.</string>
+    <string name="payment_link_amount_and_nft">This payment link asks for an amount and an NFT together, which one send can\'t pay.</string>
+    <!-- A payment link that asks for BCH with the tokens, which goes on one output: an amount's,
+         or one NFT's, and so not with Max or several NFTs. -->
+    <string name="payment_link_bch_max">This payment link asks for BCH to go with the tokens, which Max can\'t add. Turn off Max and enter the amount.</string>
+    <string name="payment_link_bch_one_nft">This payment link asks for BCH to go with the tokens, which can go with one NFT, not several. Select one NFT to pay it.</string>
+    <!-- The BCH that a payment link asks to go with the tokens, above the floor. -->
+    <string name="token_link_bch">With %1$s BCH, as the payment link asks.</string>
     <string name="payment_link_btc">This is a BTC payment link, which a BCH wallet can\'t pay.</string>
     <string name="payment_link_malformed">This payment link isn\'t written correctly, so the wallet can\'t pay it as it asks.</string>
     <string name="payment_link_expired">This payment link has expired.</string>

@@ -47,6 +47,7 @@ import cash.bchd.android_neutrino.tokens.NftThumbs;
 import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.wallet.Amount;
 import cash.bchd.android_neutrino.wallet.Network;
+import cash.bchd.android_neutrino.wallet.PaymentLink;
 import cash.bchd.android_neutrino.wallet.TokenAmounts;
 import cash.bchd.android_neutrino.wallet.TokenBalance;
 import cash.bchd.android_neutrino.wallet.TokenNft;
@@ -68,6 +69,8 @@ public class TokenSendActivity extends AppCompatActivity {
     static final String EXTRA_FEE_PER_BYTE = "feePerByte";
     // A send of NFTs: the outputs that hold those picked, as txid:index, never none.
     static final String EXTRA_NFTS = "nfts";
+    // A payment link to fill the form in from, as the main screen's scanner read it.
+    static final String EXTRA_LINK = "link";
 
     // The confirmation screen, which closes this screen too once the payment is sent.
     private final ActivityResultLauncher<Intent> confirmationScreen =
@@ -99,6 +102,18 @@ public class TokenSendActivity extends AppCompatActivity {
     private Long available;
     private boolean max;
     private boolean preparing;
+    private Network network;
+    // What a payment link filled in that the form has no field for, while its address is the
+    // one in the field: the BCH it asks to go with the tokens, or 0 for the floor, which the
+    // wallet puts on them anyway, and the payee's name. A link for NFTs waits for them to load.
+    private long linkSatoshis;
+    private String linkLabel;
+    private String linkAddress;
+    private String waitingLink;
+    private static final String STATE_WAITING_LINK = "waitingLink";
+    private static final String STATE_LINK_SATOSHIS = "linkSatoshis";
+    private static final String STATE_LINK_LABEL = "linkLabel";
+    private static final String STATE_LINK_ADDRESS = "linkAddress";
     // A send of NFTs: those picked, by their outputs, those the wallet holds of them, or null
     // until it says, and of those, the ones that fit in one transaction, which the screen shows.
     private boolean nftMode;
@@ -185,7 +200,7 @@ public class TokenSendActivity extends AppCompatActivity {
         decimals = TokenLabels.decimals(category);
         unit = TokenLabels.unit(category);
 
-        Network network = Settings.get(this).getNetwork();
+        network = Settings.get(this).getNetwork();
         Networks.showBadge(this, network);
         Toolbar toolbar = findViewById(R.id.sendToolbar);
         setSupportActionBar(toolbar);
@@ -275,6 +290,22 @@ public class TokenSendActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 error.setVisibility(View.GONE);
+                // A payment link pasted in, with what it asks for, fills in the form, in place of
+                // the field's text. One typed is an address as it's typed.
+                String text = s.toString().trim();
+                if (count > 1 && PaymentLink.hasParameters(text)) {
+                    address.post(() -> {
+                        if (text.equals(text(address))) {
+                            address.setText("");
+                            fillAddress(text);
+                        }
+                    });
+                    return;
+                }
+                // What a link asked for goes with its address only.
+                if (linkAddress != null && !text.equals(linkAddress)) {
+                    clearLink();
+                }
                 checkAddress(false);
                 updateSendable();
             }
@@ -288,7 +319,28 @@ public class TokenSendActivity extends AppCompatActivity {
         sendProgress = findViewById(R.id.sendProgress);
         sendButton.setOnClickListener(v -> send());
 
+        if (savedInstanceState != null) {
+            linkAddress = savedInstanceState.getString(STATE_LINK_ADDRESS);
+            linkSatoshis = savedInstanceState.getLong(STATE_LINK_SATOSHIS);
+            linkLabel = savedInstanceState.getString(STATE_LINK_LABEL);
+            // A link still waiting for the NFTs is filled in once they're known.
+            waitingLink = savedInstanceState.getString(STATE_WAITING_LINK);
+            showLinkBch();
+        }
         askAvailable();
+        String link = intent.getStringExtra(EXTRA_LINK);
+        if (savedInstanceState == null && link != null) {
+            fillAddress(link);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_LINK_ADDRESS, linkAddress);
+        outState.putLong(STATE_LINK_SATOSHIS, linkSatoshis);
+        outState.putString(STATE_LINK_LABEL, linkLabel);
+        outState.putString(STATE_WAITING_LINK, waitingLink);
     }
 
     @Override
@@ -297,10 +349,135 @@ public class TokenSendActivity extends AppCompatActivity {
         WalletStarter.restartIfGone(this);
     }
 
-    // fillAddress puts a scanned address in the field and checks it.
+    // fillAddress fills in a scanned or pasted address, or the form from a payment link for this
+    // token, and checks the address.
     private void fillAddress(String text) {
+        if (PaymentLink.isLink(text)) {
+            PaymentLinks.Read read = PaymentLinks.read(sendLayout, text, network, true);
+            if (read.refused) {
+                return;
+            }
+            if (read.link != null) {
+                if (fillLink(read.link, text)) {
+                    checkAddress(true);
+                }
+                return;
+            }
+        }
         address.setText(text);
         checkAddress(true);
+    }
+
+    // fillLink fills in the form from a payment link: its address, message as the memo and
+    // payee's name, and for one for this token, the amount it asks for and the BCH it asks to go
+    // with the tokens. A link that this screen can't pay as it asks fills in nothing, and says
+    // why, as linkRefusal does. On a screen for NFTs, any link waits for them to load.
+    private boolean fillLink(PaymentLink link, String text) {
+        // On a screen for NFTs, any link waits for them, as what it can pay depends on them.
+        if (nftMode && sending == null) {
+            waitingLink = text;
+            return false;
+        }
+        int refused = linkRefusal(link, category, nftMode, sending);
+        if (refused != 0) {
+            addressLayout.setError(getString(refused));
+            return false;
+        }
+        clearLink();
+        if (!nftMode && link.fungible != null && link.fungible > 0) {
+            maxButton.setChecked(false);
+            amountInput.setText(TokenAmounts.plain(link.fungible, decimals));
+        }
+        if (link.message != null) {
+            memo.setText(link.message);
+        }
+        linkSatoshis = linkSatoshis(link);
+        linkLabel = link.label;
+        linkAddress = link.fullAddress();
+        showLinkBch();
+        address.setText(link.fullAddress());
+        return true;
+    }
+
+    /**
+     * linkRefusal returns why a send of category can't pay link as it asks, as a string's ID, or
+     * 0 if it can: a link for BCH, with an amount or a payment request, which a send of tokens
+     * would leave unpaid; one for another token, for an amount and an NFT together, for an NFT
+     * where the screen sends an amount, for an amount where it sends NFTs, or for an NFT other
+     * than the one it sends, or not yet known. nfts says whether the screen sends NFTs, those of
+     * sending, or null until they're known.
+     */
+    static int linkRefusal(PaymentLink link, String category, boolean nfts, List<TokenNft> sending) {
+        if (link.category == null && (link.satoshis != null || link.r != null)) {
+            return R.string.payment_link_asks_bch;
+        } else if (link.category != null && !link.category.equals(category)) {
+            return R.string.payment_link_other_token;
+        } else if (link.fungible != null && link.commitment != null) {
+            return R.string.payment_link_amount_and_nft;
+        } else if (!nfts && link.commitment != null) {
+            return R.string.payment_link_asks_nft;
+        } else if (nfts && link.fungible != null) {
+            return R.string.payment_link_asks_amount;
+        } else if (nfts && link.commitment != null && (sending == null
+                || !(sending.size() == 1 && sending.get(0).commitment.equals(link.commitment)))) {
+            return R.string.payment_link_other_nft;
+        }
+        return 0;
+    }
+
+    /**
+     * linkSatoshis returns the BCH a payment link asks to go with the tokens, or 0 for the floor
+     * at or below it, as the wallet's own floor, which can be more for a large NFT, is then the
+     * most it asks.
+     */
+    static long linkSatoshis(PaymentLink link) {
+        return link.satoshis != null && link.satoshis > TokenBalance.FLOOR ? link.satoshis : 0;
+    }
+
+    /** Call is the wallet call that builds a send. */
+    enum Call {
+        /** An amount, with the BCH a link asks for. */
+        CREATE_AMOUNT,
+        /** One NFT, with the BCH a link asks for. */
+        CREATE_NFT,
+        /** Max: as much of the amount as fits in one transaction. */
+        SWEEP_AMOUNT,
+        /** The NFTs named, as many as fit. */
+        SWEEP_NFTS,
+    }
+
+    /**
+     * plan returns the call that builds a send of the amount, with max for all of it, or of
+     * named NFTs, with the BCH a link asks for, or null where none can: that BCH goes on the
+     * output of an amount, or of one NFT, which Max and a sweep of several don't have.
+     */
+    static Call plan(boolean max, boolean nfts, int named, long satoshis) {
+        if (nfts) {
+            if (named == 1 && satoshis > 0) {
+                return Call.CREATE_NFT;
+            }
+            return satoshis > 0 ? null : Call.SWEEP_NFTS;
+        }
+        if (max) {
+            return satoshis > 0 ? null : Call.SWEEP_AMOUNT;
+        }
+        return Call.CREATE_AMOUNT;
+    }
+
+    // clearLink forgets what a payment link asked for beyond the form's fields.
+    private void clearLink() {
+        linkSatoshis = 0;
+        linkLabel = null;
+        linkAddress = null;
+        showLinkBch();
+    }
+
+    // showLinkBch says, under the amount, the BCH that a payment link asks to go with the tokens,
+    // when it's more than the floor.
+    private void showLinkBch() {
+        TextView line = findViewById(R.id.linkBch);
+        line.setText(getString(R.string.token_link_bch, new Amount(linkSatoshis).exact()));
+        line.setVisibility(linkSatoshis > 0 ? View.VISIBLE : View.GONE);
     }
 
     // askAvailable asks the wallet what it can send of the token, and shows it: its fungible
@@ -359,9 +536,18 @@ public class TokenSendActivity extends AppCompatActivity {
             findViewById(R.id.nftThumbs).setVisibility(View.GONE);
             findViewById(R.id.nftTitle).setVisibility(View.GONE);
             findViewById(R.id.nftCapabilities).setVisibility(View.GONE);
+            waitingLink = null;
             return;
         }
         showFitting(sending);
+        // A payment link that waited, checked against the NFTs this screen sends, now they're
+        // known.
+        if (waitingLink != null) {
+            String link = waitingLink;
+            waitingLink = null;
+            fillAddress(link);
+            return;
+        }
         // An address entered meanwhile is checked again, for how many fit.
         if (!text(address).isEmpty()) {
             checkAddress(false);
@@ -465,11 +651,19 @@ public class TokenSendActivity extends AppCompatActivity {
 
         String to = text(address);
         String memoText = text(memo);
-        boolean all = max || nftMode;
+        long satoshis = linkSatoshis;
         boolean nfts = nftMode;
         // Those picked that the wallet holds, in their order, of which a sweep sends those that
         // fit.
         List<TokenNft> named = nftMode ? sending : null;
+        Call call = plan(max, nfts, nfts ? named.size() : 0, satoshis);
+        if (call == null) {
+            showError(getString(nfts ? R.string.payment_link_bch_one_nft : R.string.payment_link_bch_max));
+            return;
+        }
+        // A sweep sends what fits, so it's never too large.
+        boolean all = max || nfts;
+        String label = linkLabel;
         preparing = true;
         updateSendable();
         ListenableFuture<Intent> built = walletCalls.submit(() -> {
@@ -482,8 +676,11 @@ public class TokenSendActivity extends AppCompatActivity {
             }
             Api.CreateTransactionResponse tx;
             long left = 0;
-            if (all) {
-                Api.SweepTokensResponse sweep = nfts ? wallet.sweepNfts(to, category, named, satPerByte)
+            if (call == Call.CREATE_NFT) {
+                tx = wallet.createNftTransaction(to, category, named.get(0), satoshis, satPerByte);
+            } else if (call != Call.CREATE_AMOUNT) {
+                Api.SweepTokensResponse sweep = call == Call.SWEEP_NFTS
+                        ? wallet.sweepNfts(to, category, named, satPerByte)
                         : wallet.sweepFungible(to, category, satPerByte);
                 left = nfts ? sweep.getLeftNfts() : sweep.getLeftFungible();
                 tx = Api.CreateTransactionResponse.newBuilder()
@@ -493,7 +690,7 @@ public class TokenSendActivity extends AppCompatActivity {
                         .addAllOutputs(sweep.getOutputsList())
                         .build();
             } else {
-                tx = wallet.createTokenTransaction(to, category, amount, 0, satPerByte);
+                tx = wallet.createTokenTransaction(to, category, amount, satoshis, satPerByte);
             }
             // As the confirmation screen does again, as what it shows must be what it signs, and
             // the kind asked for, and of NFTs picked, only those.
@@ -507,6 +704,9 @@ public class TokenSendActivity extends AppCompatActivity {
             confirm.putExtra(ConfirmationActivity.EXTRA_TOKEN_TRANSACTION, tx.toByteArray());
             confirm.putExtra(ConfirmationActivity.EXTRA_TOKEN_LEFT, left);
             confirm.putExtra("paymentAddress", to);
+            if (label != null && !label.isEmpty()) {
+                confirm.putExtra("label", label);
+            }
             if (!memoText.isEmpty()) {
                 confirm.putExtra("memo", memoText);
             }

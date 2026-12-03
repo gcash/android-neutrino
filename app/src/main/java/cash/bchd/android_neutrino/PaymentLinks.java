@@ -12,8 +12,9 @@ import cash.bchd.android_neutrino.wallet.PaymentLink;
  * PaymentLinks reads the payment links the app is handed, as a QR code, an NFC tag, a tapped link
  * or the clipboard has them, and refuses those the wallet can't pay as they ask, saying why: a BTC
  * one, one for another network, one written wrongly, one that has expired, one that requires a
- * parameter the wallet doesn't understand, which BIP 21 has refused, and one that asks for
- * CashTokens, which it can't send yet. Paying such a link with the BCH it names would pay something else.
+ * parameter the wallet doesn't understand, which BIP 21 has refused, one that asks for tokens
+ * where the screen sends BCH, and one that asks for tokens through a payment request, which the
+ * wallet can't pay yet. Paying such a link with the BCH it names would pay something else.
  */
 final class PaymentLinks {
 
@@ -54,9 +55,10 @@ final class PaymentLinks {
 
     /**
      * check reads text as a payment link for the wallet on network at nowSeconds, since 1970, and
-     * says whether it can pay it.
+     * says whether it can pay it. A link that asks for tokens is refused unless tokens, where the
+     * screen can send them.
      */
-    static Check check(String text, Network network, long nowSeconds) {
+    static Check check(String text, Network network, boolean tokens, long nowSeconds) {
         Network linkNetwork = Network.ofUri(text);
         if (linkNetwork != null && linkNetwork != network) {
             return new Check(null, R.string.payment_link_other_network, linkNetwork, null);
@@ -68,17 +70,23 @@ final class PaymentLinks {
             return new Check(null, reason(e), null, e.parameter);
         }
         if (link != null && link.requestsTokens()) {
-            return new Check(null, R.string.payment_link_tokens, null, null);
+            if (!tokens) {
+                return new Check(null, R.string.payment_link_tokens, null, null);
+            }
+            if (link.r != null) {
+                return new Check(null, R.string.payment_link_token_request, null, null);
+            }
         }
         return new Check(link, 0, null, null);
     }
 
     /**
      * read reads text as a payment link for the wallet on network, showing on layout why it can't
-     * pay it, if it can't.
+     * pay it, if it can't. A link that asks for tokens is refused unless tokens, where the screen
+     * can send them.
      */
-    static Read read(View layout, String text, Network network) {
-        Check check = check(text, network, System.currentTimeMillis() / 1000);
+    static Read read(View layout, String text, Network network, boolean tokens) {
+        Check check = check(text, network, tokens, System.currentTimeMillis() / 1000);
         if (check.refused == 0) {
             return new Read(check.link, false);
         }

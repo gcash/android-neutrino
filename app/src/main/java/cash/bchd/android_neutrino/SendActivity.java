@@ -473,7 +473,7 @@ public class SendActivity extends AppCompatActivity {
     // fillIn fills in the payment from a payment link or address, as a QR code or NFC tag has it,
     // or pays the link's payment request.
     private void fillIn(String qrdata) {
-        PaymentLinks.Read read = PaymentLinks.read(sendLayout, qrdata, network);
+        PaymentLinks.Read read = PaymentLinks.read(sendLayout, qrdata, network, false);
         if (read.refused) {
             return;
         }

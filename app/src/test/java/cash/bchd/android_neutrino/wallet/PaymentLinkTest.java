@@ -221,6 +221,18 @@ public class PaymentLinkTest {
     }
 
     @Test
+    public void tellsLinksWithParameters() {
+        // As pasted whole, in either form, where an address typed in has none.
+        assertTrue(PaymentLink.hasParameters("bitcoincash:" + V2 + "?c=" + CATEGORY));
+        assertTrue(PaymentLink.hasParameters("BITCOINCASH:" + V2.toUpperCase(Locale.ROOT) + ":C-"
+                + CATEGORY.toUpperCase(Locale.ROOT) + "+F-10"));
+        assertFalse(PaymentLink.hasParameters("bitcoincash:" + V2));
+        assertFalse(PaymentLink.hasParameters("BITCOINCASH:" + V2.toUpperCase(Locale.ROOT)));
+        assertFalse(PaymentLink.hasParameters(V2 + "?c=" + CATEGORY));
+        assertFalse(PaymentLink.hasParameters(null));
+    }
+
+    @Test
     public void writesTheAddressAsAFieldShowsIt() {
         assertEquals("bitcoincash:" + V0, parse("bitcoincash:" + V0 + "?amount=1").fullAddress());
         assertEquals("bchtest:" + V2, parse("bchtest:" + V2 + "?s=1000").fullAddress());

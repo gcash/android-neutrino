@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import java.io.IOException;
 import java.io.InputStream;
 
+import cash.bchd.android_neutrino.wallet.PaymentLink;
 import cash.bchd.android_neutrino.wallet.Wallet;
 
 public class UriActivity extends AppCompatActivity {
@@ -36,9 +37,12 @@ public class UriActivity extends AppCompatActivity {
                 uriString = Settings.get(this).getNetwork().uriPrefix() + "?r=" + Uri.encode(uriString);
             }
 
-            if (Wallet.getInstance() == null) {
+            if (Wallet.getInstance() == null || asksForTokens(uriString)) {
+                // The main screen starts the wallet first, and opens a token's send screen over
+                // the token's page, as for a link its scanner reads.
                 Intent newIntent = new Intent(this, MainActivity.class);
                 newIntent.putExtra("uri", uriString);
+                newIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 startActivity(newIntent);
             } else {
                 Intent newIntent = new Intent(this, SendActivity.class);
@@ -53,6 +57,17 @@ public class UriActivity extends AppCompatActivity {
         // the next link, which a browser opens with FLAG_ACTIVITY_CLEAR_TOP, cleared the task,
         // and with it the main screen, which stopped the wallet.
         finish();
+    }
+
+    // asksForTokens returns whether the link asks for tokens. One that can't be read goes to the
+    // send screen, which says why.
+    static boolean asksForTokens(String uri) {
+        try {
+            PaymentLink link = PaymentLink.parse(uri, System.currentTimeMillis() / 1000);
+            return link != null && link.requestsTokens();
+        } catch (PaymentLink.ParseException e) {
+            return false;
+        }
     }
 
     // readPaymentRequest reads the payment request at uri in the background and opens it, or

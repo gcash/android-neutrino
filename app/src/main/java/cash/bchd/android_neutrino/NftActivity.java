@@ -148,8 +148,7 @@ public class NftActivity extends AppCompatActivity {
 
         findViewById(R.id.nftSend).setOnClickListener(v -> {
             if (held != null) {
-                sendScreen.launch(TokenSendActivity.nfts(this, category, Collections.singletonList(held),
-                        settings.getFeePerByte()));
+                sendScreen.launch(sendIntent());
             }
         });
 
@@ -157,6 +156,11 @@ public class NftActivity extends AppCompatActivity {
         TokenActivity.showTokenId(this, findViewById(R.id.nftTokenId), layout, category);
         showReceived();
         showNft(settings.getLastTokens());
+        // A payment link for the NFT opens its send screen over this one.
+        String link = getIntent().getStringExtra(TokenActivity.EXTRA_SEND_LINK);
+        if (savedInstanceState == null && link != null && held != null) {
+            sendScreen.launch(sendIntent().putExtra(TokenSendActivity.EXTRA_LINK, link));
+        }
 
         refresh();
     }
@@ -277,6 +281,12 @@ public class NftActivity extends AppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    // sendIntent returns the intent that opens the send screen for the NFT.
+    private Intent sendIntent() {
+        return TokenSendActivity.nfts(this, category, Collections.singletonList(held),
+                settings.getFeePerByte());
     }
 
     // showIcon shows the NFT's art, or its token's icon, which is its identicon until one is loaded.

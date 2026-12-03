@@ -150,6 +150,21 @@ public final class PaymentLink {
     }
 
     /**
+     * hasParameters returns whether text is a payment link with parameters, in either form, as
+     * one pasted whole has, where an address typed in has none.
+     */
+    public static boolean hasParameters(String text) {
+        if (!isLink(text)) {
+            return false;
+        }
+        String trimmed = text.trim();
+        if (ALPHANUMERIC.matcher(trimmed).matches()) {
+            trimmed = fromAlphanumeric(trimmed);
+        }
+        return trimmed.indexOf('?') >= 0;
+    }
+
+    /**
      * parse reads text as a payment link at nowSeconds, since 1970, or returns null when it isn't
      * one, as a plain address. It throws when it is one but can't be paid as it asks.
      */

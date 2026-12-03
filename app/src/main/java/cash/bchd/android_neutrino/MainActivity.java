@@ -769,8 +769,12 @@ public class MainActivity extends CloseActivity {
     // openPayment opens a payment link: the confirmation screen of its payment request, or the
     // send screen, filled in from the link or address, unless the wallet can't pay it as it asks.
     private void openPayment(String qrdata) {
-        PaymentLinks.Read read = PaymentLinks.read(mCLayout, qrdata, settings.getNetwork());
+        PaymentLinks.Read read = PaymentLinks.read(mCLayout, qrdata, settings.getNetwork(), true);
         if (read.refused) {
+            return;
+        }
+        if (read.link != null && read.link.requestsTokens()) {
+            TokenLinks.open(this, mCLayout, read.link, qrdata, settings.getLastTokens());
             return;
         }
         if (read.link != null && read.link.r != null) {
@@ -917,6 +921,10 @@ public class MainActivity extends CloseActivity {
         setIntent(intent);
         offerUndoHide();
         showTokensAsked();
+        // A link opened while the screen was in front, which it otherwise opens as it starts.
+        if (Wallet.getInstance() != null && Wallet.getInstance().isRunning()) {
+            openLaunchPayment();
+        }
     }
 
     // showTokensAsked shows the Tokens page if the intent asks, while the wallet holds tokens,

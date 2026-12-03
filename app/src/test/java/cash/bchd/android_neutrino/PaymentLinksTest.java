@@ -17,31 +17,45 @@ public class PaymentLinksTest {
     @Test
     public void paysLinksForBchOnItsNetwork() {
         PaymentLinks.Check check = PaymentLinks.check("bitcoincash:" + ADDRESS + "?amount=0.1",
-                Network.MAINNET, NOW);
+                Network.MAINNET, false, NOW);
         assertEquals(0, check.refused);
         assertEquals(Long.valueOf(10_000_000L), check.link.satoshis);
         // Text that isn't a link is an address, which is no refusal.
-        check = PaymentLinks.check(ADDRESS, Network.MAINNET, NOW);
+        check = PaymentLinks.check(ADDRESS, Network.MAINNET, false, NOW);
         assertEquals(0, check.refused);
         assertNull(check.link);
     }
 
     @Test
     public void refusesWhatItCantPayAsAsked() {
-        PaymentLinks.Check check = PaymentLinks.check("bchtest:" + ADDRESS, Network.MAINNET, NOW);
+        PaymentLinks.Check check = PaymentLinks.check("bchtest:" + ADDRESS, Network.MAINNET, false, NOW);
         assertEquals(R.string.payment_link_other_network, check.refused);
         assertNotNull(check.linkNetwork);
         assertEquals(R.string.payment_link_btc,
-                PaymentLinks.check("bitcoin:1BoatSLRHtKNngkdXEeobR76b53LETtpyT", Network.MAINNET, NOW).refused);
+                PaymentLinks.check("bitcoin:1BoatSLRHtKNngkdXEeobR76b53LETtpyT", Network.MAINNET, false, NOW).refused);
         assertEquals(R.string.payment_link_expired,
-                PaymentLinks.check("bitcoincash:" + ADDRESS + "?e=1", Network.MAINNET, NOW).refused);
-        check = PaymentLinks.check("bitcoincash:" + ADDRESS + "?req-thing=1", Network.MAINNET, NOW);
+                PaymentLinks.check("bitcoincash:" + ADDRESS + "?e=1", Network.MAINNET, false, NOW).refused);
+        check = PaymentLinks.check("bitcoincash:" + ADDRESS + "?req-thing=1", Network.MAINNET, false, NOW);
         assertEquals(R.string.payment_link_required_parameter, check.refused);
         assertEquals("thing", check.parameter);
         assertEquals(R.string.payment_link_malformed,
-                PaymentLinks.check("bitcoincash:" + ADDRESS + "?amount=x", Network.MAINNET, NOW).refused);
+                PaymentLinks.check("bitcoincash:" + ADDRESS + "?amount=x", Network.MAINNET, false, NOW).refused);
         // The BCH screen can't send tokens, so a link for them isn't paid with its BCH alone.
         assertEquals(R.string.payment_link_tokens,
-                PaymentLinks.check("bitcoincash:" + ADDRESS + "?c=" + CATEGORY + "&s=1000", Network.MAINNET, NOW).refused);
+                PaymentLinks.check("bitcoincash:" + ADDRESS + "?c=" + CATEGORY + "&s=1000", Network.MAINNET, false, NOW).refused);
+    }
+
+    @Test
+    public void takesTokenLinksWhereTheScreenSendsThem() {
+        String link = "bitcoincash:" + ADDRESS + "?c=" + CATEGORY + "&f=5";
+        assertEquals(R.string.payment_link_tokens, PaymentLinks.check(link, Network.MAINNET, false, NOW).refused);
+        PaymentLinks.Check check = PaymentLinks.check(link, Network.MAINNET, true, NOW);
+        assertEquals(0, check.refused);
+        assertEquals(CATEGORY, check.link.category);
+        // Through a payment request, which the wallet can't pay tokens with, it's refused anywhere.
+        assertEquals(R.string.payment_link_token_request,
+                PaymentLinks.check(link + "&r=https://example.com/i/1", Network.MAINNET, true, NOW).refused);
+        // A link for BCH is the same on either screen.
+        assertEquals(0, PaymentLinks.check("bitcoincash:" + ADDRESS, Network.MAINNET, true, NOW).refused);
     }
 }

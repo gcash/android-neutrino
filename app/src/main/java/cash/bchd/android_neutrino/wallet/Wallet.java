@@ -868,6 +868,29 @@ public class Wallet {
      */
     public Api.CreateTransactionResponse createTokenTransaction(String addr, String category, long fungible,
                                                                 long satoshis, int feePerByte) throws Exception {
+        return createTokenOutput(addr, satoshis, Api.CreateTransactionRequest.TokenOutput.newBuilder()
+                .setCategory(category)
+                .setAmount(fungible), feePerByte);
+    }
+
+    /**
+     * createNftTransaction creates an unsigned transaction that sends the wallet's NFT of category
+     * to the token-aware address addr, with satoshis on its output, or 0 for the wallet's floor,
+     * paying feePerByte. The response describes the transaction's outputs.
+     */
+    public Api.CreateTransactionResponse createNftTransaction(String addr, String category, TokenNft nft,
+                                                              long satoshis, int feePerByte) throws Exception {
+        return createTokenOutput(addr, satoshis, Api.CreateTransactionRequest.TokenOutput.newBuilder()
+                .setCategory(category)
+                .setNftTransactionHash(ByteString.copyFrom(txidToHash(nft.txid)))
+                .setNftOutputIndex(nft.index), feePerByte);
+    }
+
+    // createTokenOutput creates an unsigned transaction with one output, to addr, holding token
+    // and satoshis, paying feePerByte.
+    private Api.CreateTransactionResponse createTokenOutput(String addr, long satoshis,
+                                                            Api.CreateTransactionRequest.TokenOutput.Builder token,
+                                                            int feePerByte) throws Exception {
         WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
         Api.CreateTransactionRequest request = Api.CreateTransactionRequest.newBuilder()
                 .setAccount(0)
@@ -876,9 +899,7 @@ public class Wallet {
                 .addOutputs(Api.CreateTransactionRequest.Output.newBuilder()
                         .setAddress(addr)
                         .setAmount(satoshis)
-                        .setToken(Api.CreateTransactionRequest.TokenOutput.newBuilder()
-                                .setCategory(category)
-                                .setAmount(fungible)))
+                        .setToken(token))
                 .build();
         return stub.createTransaction(request);
     }
