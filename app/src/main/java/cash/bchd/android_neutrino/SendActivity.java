@@ -373,7 +373,7 @@ public class SendActivity extends AppCompatActivity {
     private void showAmountProblem() {
         long amount = readAmount();
         int problem = amount < 0 ? R.string.invalid_amount
-                : balance != null && amount > balance.getSatoshis() ? R.string.more_than_held : 0;
+                : balance != null && amount > balance.getSatoshis() ? R.string.exceeds_balance : 0;
         if (problem == 0) {
             amountError.setVisibility(View.GONE);
             return;
@@ -415,7 +415,7 @@ public class SendActivity extends AppCompatActivity {
         }
         if (toSpend == null || toSpend.getSatoshis() == 0 || toSpend.getSatoshis() > balance.getSatoshis()) {
             amountError.setText(toSpend != null && toSpend.getSatoshis() > balance.getSatoshis()
-                    ? R.string.more_than_held : R.string.invalid_amount);
+                    ? R.string.exceeds_balance : R.string.invalid_amount);
             amountError.setVisibility(View.VISIBLE);
             // The address is told of too, as it's checked as it's typed.
             checkAddress(true);

@@ -72,7 +72,7 @@
     <!-- How far to trust a token and its short ID, on the confirmation. -->
     <string name="token_badge_and_id">%1$s · %2$s</string>
     <string name="token_max">Max</string>
-    <string name="more_than_held">More than this wallet holds.</string>
+    <string name="exceeds_balance">Exceeds your balance.</string>
     <string name="legacy_script_address">This is a legacy script address, which may be a BTC one. Ask for a CashAddr address to send to.</string>
     <string name="legacy_address">LEGACY ADDRESS</string>
     <string name="show_legacy">Show Legacy</string>

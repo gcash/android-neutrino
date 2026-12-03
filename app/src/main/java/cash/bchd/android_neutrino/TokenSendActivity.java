@@ -673,7 +673,7 @@ public class TokenSendActivity extends AppCompatActivity {
             return;
         }
         if (amount > available) {
-            showAmountError(R.string.more_than_held);
+            showAmountError(R.string.exceeds_balance);
             return;
         }
 
@@ -840,7 +840,7 @@ public class TokenSendActivity extends AppCompatActivity {
         } else if (amount == null) {
             showAmountError(R.string.invalid_amount);
         } else if (available != null && amount > available) {
-            showAmountError(R.string.more_than_held);
+            showAmountError(R.string.exceeds_balance);
         } else {
             amountError.setVisibility(View.GONE);
         }
