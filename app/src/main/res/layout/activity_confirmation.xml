@@ -270,7 +270,7 @@
                                 android:layout_marginTop="4dp"
                                 android:layout_marginEnd="10dp"
                                 android:text="@string/tokens_travel_with_bch"
-                                android:textColor="@color/grey"
+                                android:textColor="@color/noteGrey"
                                 android:textSize="12sp" />
 
                             <View
