@@ -25,8 +25,8 @@
     <string name="sync_syncing_at_tip">Syncing…</string>
     <string name="sync_updating_wallet">Updating wallet: block %1$s of %2$s</string>
     <string name="address_copied_to_clipboard">Address copied to clipboard.</string>
-    <string name="insufficient_funds">Insufficient Funds</string>
-    <string name="invalid_payment_request">Invalid Payment Request</string>
+    <string name="insufficient_funds">Not enough BCH to pay this request.</string>
+    <string name="invalid_payment_request">Invalid payment request.</string>
     <string name="invalid_payment_request_reason">Invalid payment request: %1$s</string>
     <string name="payment_request_too_large">This payment request is larger than the 50,000 bytes that BIP70 allows.</string>
     <string name="payment_request_unreadable">The payment request can\'t be read.</string>
@@ -40,14 +40,14 @@
     <string name="source_text">Source Text</string>
     <string name="error_creating_transaction">Error creating transaction.</string>
     <string name="error_creating_transaction_reason">Error creating transaction: %1$s</string>
-    <string name="invalid_amount">INVALID AMOUNT</string>
+    <string name="invalid_amount">Invalid amount.</string>
     <!-- On the confirmation of a Send All whose coins didn't all fit in one transaction, with the
          BCH that stays in the wallet. -->
     <string name="sweep_left">Too many coins for one transaction. %1$s BCH will remain.</string>
     <!-- When an amount can't be entered in the fiat currency, as the app has no exchange rate
          for it yet. -->
     <string name="no_exchange_rate">No exchange rate yet. Enter the amount in BCH.</string>
-    <string name="invalid_bitcoin_cash_address">INVALID BITCOIN CASH ADDRESS</string>
+    <string name="invalid_bitcoin_cash_address">Invalid Bitcoin Cash address.</string>
     <plurals name="network_fee_sat_per_byte">
         <item quantity="one">Network Fee: %1$d sat/byte</item>
         <item quantity="other">Network Fee: %1$d sat/byte</item>
@@ -85,8 +85,10 @@
     <string name="to_address">To Address</string>
     <string name="to_token_address">To Token Address (z…)</string>
     <string name="payment_sent">Payment Sent!</string>
-    <string name="enter_pin">Enter Pin</string>
-    <string name="pin_locked_out">Too many invalid pin attempts. Wait five minutes.</string>
+    <string name="enter_pin">Enter PIN</string>
+    <string name="pin_locked_out">Too many invalid PIN attempts. Wait five minutes.</string>
+    <string name="wrong_pin">That PIN didn\'t unlock the wallet.</string>
+    <string name="sign_failed">The transaction couldn\'t be signed.</string>
     <string name="screen_lock_confirm_payment">Confirm payment</string>
     <string name="screen_lock_show_recovery_phrase">Show your recovery phrase</string>
     <string name="no_screen_lock_notice">This phone has no screen lock, so anyone holding it can send from this wallet.</string>
@@ -100,7 +102,6 @@
     <string name="upgrade_switch">Switch</string>
     <string name="upgrade_later">Later</string>
     <string name="upgrade_done">The wallet is now protected by your screen lock.</string>
-    <string name="upgrade_wrong_pin">That PIN didn\'t unlock the wallet.</string>
     <string name="upgrade_failed">Couldn\'t switch to the screen lock: %1$s</string>
     <string name="restore_your_wallet">Restore your wallet</string>
     <string name="enter_your_phrase">Enter your recovery phrase of 12 to 24 words to restore your wallet.</string>

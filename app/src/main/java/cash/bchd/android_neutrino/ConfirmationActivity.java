@@ -510,7 +510,7 @@ public class ConfirmationActivity extends AppCompatActivity {
                 Settings.getInstance().setInvalidPinCount(0);
                 if (result.getUnsignedInputIndexesList().size() > 0) {
                     payment.sending.set(false);
-                    payment.failure.setValue(new Failure("Failed to sign transaction", true));
+                    payment.failure.setValue(new Failure(getString(R.string.sign_failed), true));
                     return;
                 }
 
@@ -529,7 +529,7 @@ public class ConfirmationActivity extends AppCompatActivity {
                 String errStr = status.getDescription();
                 Settings settings = Settings.getInstance();
                 if (settings.getEncryptionType() == EncryptionType.PIN && Wallet.isWrongPassphrase(t)) {
-                    errStr = "Invalid Pin";
+                    errStr = getString(R.string.wrong_pin);
                     settings.countInvalidPin();
                 }
                 // Nothing was sent, so the user may try again.

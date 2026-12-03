@@ -841,7 +841,7 @@ public class MainActivity extends CloseActivity {
                         String message;
                         if (Wallet.isWrongPassphrase(t) && settings.getEncryptionType() == EncryptionType.PIN) {
                             settings.countInvalidPin();
-                            message = getString(R.string.upgrade_wrong_pin);
+                            message = getString(R.string.wrong_pin);
                         } else {
                             String reason = Wallet.reasonFor(t);
                             message = getString(R.string.upgrade_failed, reason != null ? reason : t.toString());
