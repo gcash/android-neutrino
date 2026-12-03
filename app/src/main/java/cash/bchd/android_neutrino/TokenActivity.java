@@ -12,6 +12,7 @@ import android.os.SystemClock;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
@@ -21,17 +22,19 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.lifecycle.Lifecycle;
-import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.FutureCallback;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
@@ -72,6 +75,9 @@ public class TokenActivity extends AppCompatActivity {
     private CoordinatorLayout layout;
     private TokenHistoryAdapter history;
     private NftAdapter nfts;
+    // The screen's pages, a collection's NFTs and the token's Activity, and which is Activity.
+    private TokenPages pages;
+    private int activityPage;
     // Those of the transactions the main screen saved that changed the token, as they keep the
     // fiat values and memos that the wallet doesn't have, with what the wallet told since, or null
     // until the screen has them.
@@ -196,28 +202,43 @@ public class TokenActivity extends AppCompatActivity {
         showTokenId(this, findViewById(R.id.tokenId), layout, category);
         DescriptionToggle.attach(findViewById(R.id.tokenDescription), true);
 
-        RecyclerView list = findViewById(R.id.tokenHistory);
-        list.setLayoutManager(new LinearLayoutManager(this));
-        // With the application's context, as the main screen's lists have.
-        list.addItemDecoration(new DividerItemDecoration(getApplicationContext(), DividerItemDecoration.VERTICAL));
-        if (collection) {
-            nfts = new NftAdapter(this, category, nft -> NftActivity.open(this, category, nft));
-            list.setAdapter(nfts);
-            list.setItemAnimator(null);
-            nftsReady = TokenLabels.hasNftTypes(category);
-        } else {
-            history = new TokenHistoryAdapter(this, tx ->
-                    detailsPopup = TransactionDetailsPopup.show(this, layout, tx, blockHeight, network));
-            list.setAdapter(history);
-            // As the main screen's lists, rows that change just update.
+        // A token's transactions, and a collection's NFTs before them, on pages that tabs switch
+        // between, as the main screen's, opening on the NFTs.
+        history = new TokenHistoryAdapter(this, tx ->
+                detailsPopup = TransactionDetailsPopup.show(this, layout, tx, blockHeight, network));
+        // As the main screen's lists, rows that change just update.
+        Consumer<RecyclerView> historyRows = list -> {
             if (list.getItemAnimator() instanceof SimpleItemAnimator) {
                 ((SimpleItemAnimator) list.getItemAnimator()).setSupportsChangeAnimations(false);
             }
-            blockHeight = settings.getLastBlockHeight();
-            // Until the rows are ready, as finding them takes a while in a long history.
-            findViewById(R.id.tokenHistoryLoading).setVisibility(View.VISIBLE);
-            readTransactions();
+        };
+        List<RecyclerView.Adapter<?>> lists = new ArrayList<>();
+        List<Consumer<RecyclerView>> setUps = new ArrayList<>();
+        if (collection) {
+            nfts = new NftAdapter(this, category, nft -> NftActivity.open(this, category, nft));
+            nftsReady = TokenLabels.hasNftTypes(category);
+            lists.add(nfts);
+            setUps.add(list -> list.setItemAnimator(null));
         }
+        activityPage = lists.size();
+        lists.add(history);
+        setUps.add(historyRows);
+        pages = new TokenPages(lists, setUps, savedInstanceState);
+        ViewPager2 pager = findViewById(R.id.tokenPages);
+        pager.setAdapter(pages);
+        if (collection) {
+            TabLayout tabs = findViewById(R.id.tokenTabs);
+            new TabLayoutMediator(tabs, pager, (tab, position) ->
+                    tab.setText(position == activityPage ? R.string.tab_activity : R.string.tab_nfts)).attach();
+            tabs.setVisibility(View.VISIBLE);
+            // The tabs take the bottom of the header, as the main screen's do.
+            View header = findViewById(R.id.tokenHeader);
+            header.setPaddingRelative(header.getPaddingStart(), header.getPaddingTop(), header.getPaddingEnd(), 0);
+        }
+        blockHeight = settings.getLastBlockHeight();
+        // Until the rows are ready, as finding them takes a while in a long history.
+        pages.setLoading(activityPage, true);
+        readTransactions();
         findViewById(R.id.tokenSend).setOnClickListener(v ->
                 TokenSendActivity.openFungible(this, category, settings.getFeePerByte()));
         showToken(tokens);
@@ -253,7 +274,7 @@ public class TokenActivity extends AppCompatActivity {
     private void showChanges(List<TokenHistoryAdapter.Change> found) {
         changes = found;
         history.setChanges(found, blockHeight);
-        findViewById(R.id.tokenHistoryLoading).setVisibility(View.GONE);
+        pages.setLoading(activityPage, false);
     }
 
     // showIcon shows the token's icon, which is its identicon until one is loaded.
@@ -533,6 +554,12 @@ public class TokenActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        pages.saveState(outState);
+    }
+
+    @Override
     protected void onStart() {
         super.onStart();
         Wallet.addReadyListener(walletReady);
@@ -634,8 +661,8 @@ public class TokenActivity extends AppCompatActivity {
 
     // showToken shows how much the wallet holds of the token, among the token balances: its
     // fungible amount, its NFTs, or both, on a line of their own, which opens them, and the BCH
-    // that its outputs carry above the floor, if any. The collection's screen shows its NFTs
-    // only, and lists them. The wallet holds none of a token it has sent away.
+    // that its outputs carry above the floor, if any. The collection's screen lists its NFTs, and
+    // has the token's Activity on a tab of its own. The wallet holds none of a token it has sent away.
     private void showToken(List<TokenBalance> tokens) {
         TokenBalance found = TokenBalance.find(tokens, category);
         TokenBalance token = found != null ? found
@@ -647,12 +674,13 @@ public class TokenActivity extends AppCompatActivity {
         // Send, for the fungible amount, on the token's own screen.
         findViewById(R.id.tokenSend).setVisibility(!collection && token.amount > 0 ? View.VISIBLE : View.GONE);
         if (collection) {
-            // The rows are the collection, so how many there are is a detail.
+            // The rows are the collection, so how many there are is a detail, on the line a
+            // token's NFTs have under its amount, as far below the badge as the amount is.
             amount.setVisibility(View.GONE);
-            TextView count = findViewById(R.id.tokenCount);
-            count.setText(nftText);
-            count.setVisibility(View.VISIBLE);
-            nftLine.setVisibility(View.GONE);
+            ((ViewGroup.MarginLayoutParams) nftLine.getLayoutParams()).topMargin =
+                    ((ViewGroup.MarginLayoutParams) amount.getLayoutParams()).topMargin;
+            nftLine.setText(nftText);
+            nftLine.setVisibility(View.VISIBLE);
             bch.setVisibility(View.GONE);
             if (nftsReady) {
                 nfts.setNfts(token.collection);

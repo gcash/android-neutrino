@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A token the wallet holds: a header like the main screen's, with the token's identicon, how
      much the wallet holds of it, the BCH that it carries above the floor and its token ID, and
-     below, the transactions that changed it. -->
+     below, the transactions that changed it, and for a collection, its NFTs, with tabs between
+     the two. -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/tokenLayout"
@@ -14,6 +15,7 @@
         android:orientation="vertical">
 
         <LinearLayout
+            android:id="@+id/tokenHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/gradient"
@@ -118,14 +120,6 @@
                 android:textColor="@color/liteGrey"
                 android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/tokenCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/liteGrey"
-                android:textSize="14sp"
-                android:visibility="gone" />
-
             <!-- Send, at the foot of the header, under what it sends: the fungible amount. -->
             <FrameLayout
                 style="@style/Column"
@@ -142,28 +136,29 @@
 
             </FrameLayout>
 
+            <!-- A collection's NFTs and Activity tabs, along the bottom of the header, as the
+                 main screen has its own. -->
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tokenTabs"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:background="@android:color/transparent"
+                android:visibility="gone"
+                app:tabGravity="fill"
+                app:tabIndicatorColor="@android:color/white"
+                app:tabMode="fixed"
+                app:tabSelectedTextColor="@android:color/white"
+                app:tabTextAppearance="@style/TabText"
+                app:tabTextColor="@color/liteGrey" />
+
         </LinearLayout>
 
-        <FrameLayout
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/tokenPages"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/tokenHistory"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scrollbars="vertical" />
-
-            <!-- Shown until the token's transactions are found. -->
-            <ProgressBar
-                android:id="@+id/tokenHistoryLoading"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="center"
-                android:visibility="gone" />
-
-        </FrameLayout>
+            android:layout_weight="1" />
 
     </LinearLayout>
 
