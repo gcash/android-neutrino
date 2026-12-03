@@ -67,8 +67,8 @@ public class SlideToConfirmView extends FrameLayout {
         float density = getResources().getDisplayMetrics().density;
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.SlideToConfirmView);
         CharSequence text = a.getText(R.styleable.SlideToConfirmView_slideText);
-        int trackBackground = a.getResourceId(R.styleable.SlideToConfirmView_slideTrackBackground, R.drawable.shape_rounded);
-        int thumbBackground = a.getResourceId(R.styleable.SlideToConfirmView_slideThumbBackground, R.drawable.shape_button);
+        int trackBackground = a.getResourceId(R.styleable.SlideToConfirmView_slideTrackBackground, R.drawable.slide_track);
+        int thumbBackground = a.getResourceId(R.styleable.SlideToConfirmView_slideThumbBackground, R.drawable.slide_thumb);
         int thumbIcon = a.getResourceId(R.styleable.SlideToConfirmView_slideThumbIcon, 0);
         thumbWidth = a.getDimensionPixelSize(R.styleable.SlideToConfirmView_slideThumbWidth, Math.round(80 * density));
         minThumbWidth = Math.min(thumbWidth, Math.round(MIN_THUMB_DP * density));

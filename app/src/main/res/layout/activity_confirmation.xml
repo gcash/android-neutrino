@@ -152,7 +152,8 @@
                     android:layout_marginRight="15dp"
                     android:layout_marginBottom="10dp"
                     android:background="@android:color/white"
-                    android:visibility="visible">
+                    android:visibility="visible"
+                    app:cardCornerRadius="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -414,11 +415,11 @@
             android:layout_marginEnd="20dp"
             android:layout_marginBottom="20dp"
             app:slideText="@string/swipe_to_pay"
-            app:slideThumbBackground="@drawable/shape_button"
+            app:slideThumbBackground="@drawable/slide_thumb"
             app:slideThumbIcon="@drawable/bitcoin"
             app:slideThumbPadding="16dp"
             app:slideThumbWidth="100dp"
-            app:slideTrackBackground="@drawable/shape_rounded" />
+            app:slideTrackBackground="@drawable/slide_track" />
 
     </RelativeLayout>
 
