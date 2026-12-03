@@ -6,6 +6,13 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="textInputStyle">@style/TextInput</item>
+    </style>
+
+    <!-- Text fields, whose errors are in the app's red rather than the library's orange. -->
+    <style name="TextInput" parent="Widget.Design.TextInputLayout">
+        <item name="errorTextColor">@color/errorRed</item>
+        <item name="errorIconTint">@color/errorRed</item>
     </style>
 
     <style name="AppTheme.NoActionBar">

@@ -17,4 +17,6 @@
     <color name="networkBadgeText">#212121</color>
     <!-- The color of the QR code icon's image, which an end icon would tint lighter. -->
     <color name="qrIcon">#424242</color>
+    <!-- Errors, in fields and under them, in one red that reads on white. -->
+    <color name="errorRed">#CC0000</color>
 </resources>

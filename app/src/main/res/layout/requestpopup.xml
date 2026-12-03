@@ -43,7 +43,7 @@
         android:gravity="start"
         android:padding="10dp"
         android:text="@string/partial_payment_detected"
-        android:textColor="@android:color/holo_red_dark"
+        android:textColor="@color/errorRed"
         android:textSize="15sp"
         android:visibility="gone" />
 
