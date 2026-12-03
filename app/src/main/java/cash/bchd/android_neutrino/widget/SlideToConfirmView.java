@@ -116,6 +116,16 @@ public class SlideToConfirmView extends FrameLayout {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        // A confirmed thumb stays at the end, which moves when the view is resized, as when a
+        // tablet is turned while the payment goes on. The end is known once the thumb is laid out.
+        if (confirmed && !dragging) {
+            post(() -> thumb.setTranslationX(maxTranslation()));
+        }
+    }
+
     public void setOnConfirmListener(OnConfirmListener listener) {
         this.listener = listener;
     }
