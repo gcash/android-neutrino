@@ -84,7 +84,6 @@ import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.wallet.AddressListener;
 import cash.bchd.android_neutrino.wallet.Addresses;
 import cash.bchd.android_neutrino.wallet.Amount;
-import cash.bchd.android_neutrino.wallet.BitcoinPaymentURI;
 import cash.bchd.android_neutrino.wallet.ExchangeRates;
 import cash.bchd.android_neutrino.wallet.Network;
 import cash.bchd.android_neutrino.wallet.SyncStatus;
@@ -752,11 +751,11 @@ public class MainActivity extends CloseActivity {
     // openPayment opens a payment link: the confirmation screen of its payment request, or the
     // send screen, filled in from the link or address, unless the wallet can't pay it as it asks.
     private void openPayment(String qrdata) {
-        BitcoinPaymentURI uri = BitcoinPaymentURI.parse(qrdata);
-        if (uri != null && PaymentLinks.refuse(mCLayout, uri)) {
+        PaymentLinks.Read read = PaymentLinks.read(mCLayout, qrdata, settings.getNetwork());
+        if (read.refused) {
             return;
         }
-        if (uri != null && uri.getR() != null) {
+        if (read.link != null && read.link.r != null) {
             PaymentRequests.pay(this, mCLayout, wallet, qrdata, settings.getFiatCurrency(), settings.getFeePerByte(),
                     confirmationScreen);
         } else {

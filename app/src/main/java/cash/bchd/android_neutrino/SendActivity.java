@@ -44,9 +44,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import cash.bchd.android_neutrino.wallet.Amount;
-import cash.bchd.android_neutrino.wallet.BitcoinPaymentURI;
 import cash.bchd.android_neutrino.wallet.ExchangeRates;
 import cash.bchd.android_neutrino.wallet.Network;
+import cash.bchd.android_neutrino.wallet.PaymentLink;
 import cash.bchd.android_neutrino.wallet.TokensHeld;
 import cash.bchd.android_neutrino.wallet.Wallet;
 import io.grpc.Status;
@@ -470,37 +470,28 @@ public class SendActivity extends AppCompatActivity {
     // fillIn fills in the payment from a payment link or address, as a QR code or NFC tag has it,
     // or pays the link's payment request.
     private void fillIn(String qrdata) {
-        Network linkNetwork = Network.ofUri(qrdata);
-        if (linkNetwork != null && linkNetwork != network) {
-            Snackbar snackbar = Snackbar.make(sendLayout, getString(R.string.payment_link_other_network,
-                    Networks.name(this, linkNetwork), Networks.name(this, network)), Snackbar.LENGTH_LONG);
-            snackbar.setTextMaxLines(5);
-            snackbar.show();
+        PaymentLinks.Read read = PaymentLinks.read(sendLayout, qrdata, network);
+        if (read.refused) {
             return;
         }
-
-        BitcoinPaymentURI uri = BitcoinPaymentURI.parse(qrdata);
-        if (uri != null) {
-            if (PaymentLinks.refuse(sendLayout, uri)) {
-                return;
-            }
-            if (uri.getR() != null) {
+        PaymentLink link = read.link;
+        if (link != null) {
+            if (link.r != null) {
                 processPaymentRequest(qrdata);
                 return;
             }
 
-            address.setText(uri.getAddress());
-            if (uri.getAmount() != null) {
+            address.setText(link.fullAddress());
+            if (link.satoshis != null) {
                 amountField.showBch();
                 showBalance();
-                Amount uriAmt = new Amount(uri.getAmount());
-                inputAmount.setText(uriAmt.toString());
+                inputAmount.setText(new Amount(link.satoshis).toString());
             }
-            if (uri.getMessage() != null) {
-                memo.setText(uri.getMessage());
+            if (link.message != null) {
+                memo.setText(link.message);
             }
-            if (uri.getLabel() != null) {
-                label = uri.getLabel();
+            if (link.label != null) {
+                label = link.label;
             }
         } else {
             address.setText(qrdata);

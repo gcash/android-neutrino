@@ -133,6 +133,9 @@
     <string name="switch_to_mainnet_message">The app restarts with your mainnet wallet. Your %1$s wallet stays as it is, and you can switch back here.</string>
     <string name="payment_link_other_network">This payment link is for %1$s, and the wallet is on %2$s. Switch networks in Settings to pay it.</string>
     <string name="payment_link_tokens">This payment link asks for CashTokens, which the wallet can\'t send yet.</string>
+    <string name="payment_link_btc">This is a BTC payment link, which a BCH wallet can\'t pay.</string>
+    <string name="payment_link_malformed">This payment link isn\'t written correctly, so the wallet can\'t pay it as it asks.</string>
+    <string name="payment_link_expired">This payment link has expired.</string>
     <string name="payment_link_required_parameter">This payment link requires %1$s, which the wallet doesn\'t understand, so it can\'t pay it.</string>
     <string name="tokens_held_title">This wallet holds CashTokens</string>
     <string name="tab_activity">Activity</string>
