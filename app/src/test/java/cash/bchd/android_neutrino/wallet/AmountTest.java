@@ -46,6 +46,18 @@ public class AmountTest {
     }
 
     @Test
+    public void writesAllEightDecimalsExactly() {
+        for (String language : new String[]{"en-US", "fa-IR"}) {
+            InLocale.run(language, () -> {
+                assertEquals(language, "0.00001000", new Amount(1000).exact());
+                assertEquals(language, "0.00000000", new Amount(0).exact());
+                assertEquals(language, "1.50000000", new Amount(150000000).exact());
+            });
+        }
+        InLocale.run("de-DE", () -> assertEquals("0,00000450", new Amount(450).exact()));
+    }
+
+    @Test
     public void writesACommaWhereTheLanguageDoes() {
         InLocale.run("de-DE", () -> {
             assertEquals("1,5", new Amount(150000000).toString());

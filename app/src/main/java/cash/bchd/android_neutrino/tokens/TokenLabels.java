@@ -226,6 +226,27 @@ public final class TokenLabels {
     }
 
     /**
+     * decimals returns how many decimals the token's amounts show, 0 for one without metadata.
+     */
+    public static int decimals(String category) {
+        TokenMeta token = TOKENS.get(category);
+        return token != null && token.hasMetadata ? token.decimals : 0;
+    }
+
+    /**
+     * unit returns what a send of the token calls its amounts: its symbol, as amount shows it,
+     * or its short ID for a token without one, or whose name or symbol copies another's.
+     */
+    public static String unit(String category) {
+        TokenMeta token = TOKENS.get(category);
+        if (token == null || !token.hasMetadata || token.lookAlike || token.reservedSymbol
+                || token.knownSymbol || token.shownSymbol().isEmpty()) {
+            return TokenBalance.shortId(category);
+        }
+        return token.shownSymbol();
+    }
+
+    /**
      * isLookAlike returns whether a token has the name or symbol of another.
      */
     public static boolean isLookAlike(String category) {

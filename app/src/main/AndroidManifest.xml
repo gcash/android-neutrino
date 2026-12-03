@@ -100,6 +100,12 @@
             android:theme="@style/AppTheme.NoActionBar"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".TokenSendActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+        <activity
             android:name=".NftActivity"
             android:exported="false"
             android:theme="@style/AppTheme.NoActionBar"

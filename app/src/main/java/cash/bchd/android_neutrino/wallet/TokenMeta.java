@@ -248,9 +248,11 @@ public final class TokenMeta {
                 + (hasMetadata ? " " + shownSymbol() : "");
     }
 
-    // shownSymbol returns the base symbol, up to the first hyphen, as the CHIP has amounts show it,
-    // and no more of it than leaves room for what else a row shows.
-    private String shownSymbol() {
+    /**
+     * shownSymbol returns the base symbol, up to the first hyphen, as the CHIP has amounts show
+     * it, and no more of it than leaves room for what else a row shows.
+     */
+    public String shownSymbol() {
         int hyphen = symbol.indexOf('-');
         String base = hyphen > 0 ? symbol.substring(0, hyphen) : symbol;
         return base.length() <= MAX_SHOWN_SYMBOL ? base : base.substring(0, MAX_SHOWN_SYMBOL) + "…";

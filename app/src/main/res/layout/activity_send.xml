@@ -21,6 +21,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/send_bitcoin_cash" />
 
     </androidx.appcompat.widget.Toolbar>
@@ -125,6 +127,20 @@
                 android:layout_gravity="center"
                 android:text="@string/string_0_bch" />
 
+            <!-- A send of a token: what doesn't fit in one transaction, or how much does, under
+                 the amount. -->
+            <TextView
+                android:id="@+id/sendNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="25dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="25dp"
+                android:gravity="center"
+                android:textColor="@color/grey"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
             <ToggleButton
                 android:id="@+id/sendAllBtn"
                 android:layout_width="wrap_content"
@@ -177,6 +193,19 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:layout_marginBottom="10dp" />
+
+            <!-- A send of a token the wallet can't make, as for too little BCH for its fee,
+                 above Send, which stays off until something changes. -->
+            <TextView
+                android:id="@+id/sendError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="25dp"
+                android:layout_marginEnd="25dp"
+                android:gravity="center"
+                android:textColor="@android:color/holo_red_dark"
+                android:textSize="14sp"
+                android:visibility="gone" />
 
             <!-- The spinner shows over the middle of the button while the wallet builds the
                  payment: 25dp of margin, and half of what the button is taller than it. -->

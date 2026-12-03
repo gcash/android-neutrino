@@ -15,10 +15,13 @@
 
         <!-- Scrolls when the details don't fit above the slider, as on a tablet held
              sideways, so that they never cover it. -->
+        <!-- Its scroll bar stays, as a token send's rows run past the fold. -->
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_above="@+id/noScreenLockNotice">
+            android:layout_above="@+id/noScreenLockNotice"
+            android:fadeScrollbars="false"
+            android:scrollbars="vertical">
 
             <RelativeLayout
                 android:layout_width="match_parent"
@@ -42,11 +45,22 @@
                     android:textSize="40sp"
                     app:layout_anchorGravity="center_horizontal" />
 
+                <!-- A send of a token: its icon, above its amount. -->
+                <ImageView
+                    android:id="@+id/confirmTokenIcon"
+                    android:layout_width="@dimen/token_screen_icon"
+                    android:layout_height="@dimen/token_screen_icon"
+                    android:layout_below="@+id/sendTxt"
+                    android:layout_centerHorizontal="true"
+                    android:layout_marginTop="8dp"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/confirmBchAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_below="@+id/sendTxt"
+                    android:layout_below="@+id/confirmTokenIcon"
                     android:textAlignment="center"
                     android:textColor="@android:color/white"
                     android:textSize="40sp"
@@ -62,13 +76,27 @@
                     android:textSize="20sp"
                     app:layout_anchorGravity="center_horizontal" />
 
+                <!-- A send of a token: how far to trust it, and its short ID, on a line of
+                     their own under its name, so that a long name never cuts them off. -->
+                <TextView
+                    android:id="@+id/confirmTokenBadge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/confirmFiatAmount"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginEnd="20dp"
+                    android:textAlignment="center"
+                    android:textColor="@color/liteGrey"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
                 <!-- Shown for a Send All that left coins for another send, as they didn't all fit
                      in one transaction. -->
                 <TextView
                     android:id="@+id/sweepLeftNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_below="@+id/confirmFiatAmount"
+                    android:layout_below="@+id/confirmTokenBadge"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="20dp"
@@ -166,6 +194,57 @@
                             android:layout_marginBottom="10dp"
                             android:background="?android:attr/listDivider" />
 
+                        <!-- A send of a token: the BCH that goes with it, and why. -->
+                        <LinearLayout
+                            android:id="@+id/tokenBchRows"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/tokenBchLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="start"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginBottom="5dp"
+                                android:text="@string/bch_sent_with_tokens"
+                                android:textColor="@color/grey"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:id="@+id/tokenBch"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="start"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginEnd="10dp"
+                                android:background="@color/liteGrey"
+                                android:padding="10dp"
+                                android:textColor="@android:color/black"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tokenBchNote"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginTop="4dp"
+                                android:layout_marginEnd="10dp"
+                                android:text="@string/tokens_travel_with_bch"
+                                android:textColor="@color/grey"
+                                android:textSize="12sp" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="10dp"
+                                android:layout_marginBottom="10dp"
+                                android:background="?android:attr/listDivider" />
+
+                        </LinearLayout>
+
                         <TextView
                             android:layout_width="200dp"
                             android:layout_height="wrap_content"
@@ -199,6 +278,46 @@
                             android:layout_marginTop="10dp"
                             android:layout_marginBottom="10dp"
                             android:background="?android:attr/listDivider" />
+
+                        <!-- A send of a token: the BCH it costs. -->
+                        <LinearLayout
+                            android:id="@+id/tokenTotalRows"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/tokenTotalLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="start"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginBottom="5dp"
+                                android:text="@string/total_bch"
+                                android:textColor="@color/grey"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:id="@+id/tokenTotal"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="start"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginEnd="10dp"
+                                android:background="@color/liteGrey"
+                                android:padding="10dp"
+                                android:textColor="@android:color/black"
+                                android:textSize="14sp" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginTop="10dp"
+                                android:layout_marginBottom="10dp"
+                                android:background="?android:attr/listDivider" />
+
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/memoLabel"

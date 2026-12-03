@@ -3,7 +3,13 @@ package cash.bchd.android_neutrino;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.StyleSpan;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -22,6 +28,7 @@ import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -29,7 +36,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import cash.bchd.android_neutrino.wallet.Amount;
+import cash.bchd.android_neutrino.tokens.TokenIcons;
+import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.wallet.Network;
+import cash.bchd.android_neutrino.wallet.TokenBalance;
+import cash.bchd.android_neutrino.wallet.TokenSend;
 import cash.bchd.android_neutrino.wallet.TransactionData;
 import cash.bchd.android_neutrino.wallet.Wallet;
 import cash.bchd.android_neutrino.wallet.WalletSecret;
@@ -47,6 +58,12 @@ public class ConfirmationActivity extends AppCompatActivity {
     String memo;
     // What the payment takes from the wallet, the amount sent and the fee, which the list shows.
     private long spent;
+
+    // A send of a token: its category, the wallet's CreateTransactionResponse for it, whose
+    // transaction is the one signed and whose outputs are what shows, and what Max left of it.
+    static final String EXTRA_TOKEN_CATEGORY = "tokenCategory";
+    static final String EXTRA_TOKEN_TRANSACTION = "tokenTransaction";
+    static final String EXTRA_TOKEN_LEFT = "tokenLeft";
     // Saves a payment that was sent, off the main thread.
     private static final ExecutorService STORE_WRITER = Executors.newSingleThreadExecutor();
     SlideToConfirmView swipeButton;
@@ -137,12 +154,13 @@ public class ConfirmationActivity extends AppCompatActivity {
         }
 
         paymentAddr = intent.getStringExtra("paymentAddress");
-        String bchAmount = intent.getStringExtra("amountBCH");
-        String formattedFiat = intent.getStringExtra("amountFiat");
-        long txFee = intent.getLongExtra("fee", 0);
-        spent = Amount.fromBCH(bchAmount).getSatoshis() + txFee;
-        serializedTx = intent.getByteArrayExtra("serializedTransaction");
-        ArrayList<String> inputStrings = intent.getStringArrayListExtra("inputVals");
+        String tokenCategory = intent.getStringExtra(EXTRA_TOKEN_CATEGORY);
+        long txFee;
+        if (tokenCategory != null) {
+            txFee = showTokenSend(intent, tokenCategory);
+        } else {
+            txFee = showBchSend(intent);
+        }
 
         // Extra data if payment request
         isPaymentRequest = intent.getBooleanExtra("isPaymentRequest", false);
@@ -152,28 +170,8 @@ public class ConfirmationActivity extends AppCompatActivity {
         refundAddress = intent.getStringExtra("refundAddress");
         refundAmount = intent.getLongExtra("refundAmount", 0);
 
-        inputVals = new ArrayList<>();
-        for (String s : inputStrings) {
-            inputVals.add(Long.valueOf(s));
-        }
-
         memo = intent.getStringExtra("memo");
         String label = intent.getStringExtra("label");
-
-        TextView amountTxtView = findViewById(R.id.confirmBchAmount);
-        amountTxtView.setText(getString(R.string.bch_amount, bchAmount));
-
-        TextView fiatAmountTxtView = findViewById(R.id.confirmFiatAmount);
-        fiatAmountTxtView.setText(formattedFiat);
-
-        // Send All, when not all the coins fit in one transaction: what this one sends is the
-        // amount above, and the rest stays for another send.
-        long left = intent.getLongExtra("leftAmount", 0);
-        if (left > 0) {
-            TextView note = findViewById(R.id.sweepLeftNote);
-            note.setText(getString(R.string.sweep_left, new Amount(left).toString()));
-            note.setVisibility(View.VISIBLE);
-        }
 
         TextView payTo = findViewById(R.id.payTo);
         if (label != null && !label.equals("")) {
@@ -194,10 +192,14 @@ public class ConfirmationActivity extends AppCompatActivity {
         }
 
         TextView paymentAddress = findViewById(R.id.paymentAddress);
-        paymentAddress.setText(paymentAddr);
+        if (tokenCategory == null) {
+            paymentAddress.setText(paymentAddr);
+        }
 
+        // A token send's BCH rows, the BCH with the tokens, the fee and the total, line up.
         TextView networkFee = findViewById(R.id.networkFee);
-        networkFee.setText(getString(R.string.bch_amount, new Amount(txFee).toString()));
+        Amount fee = new Amount(txFee);
+        networkFee.setText(getString(R.string.bch_amount, tokenCategory != null ? fee.exact() : fee.toString()));
 
         TextView memoTxtView = findViewById(R.id.memoConfirmation);
         if (memo != null && !memo.equals("")) {
@@ -231,6 +233,136 @@ public class ConfirmationActivity extends AppCompatActivity {
                 swipeButton.reset();
             }
         });
+    }
+
+    // showBchSend shows a send of BCH as the send screen worked it out, and returns its fee.
+    private long showBchSend(Intent intent) {
+        String bchAmount = intent.getStringExtra("amountBCH");
+        String formattedFiat = intent.getStringExtra("amountFiat");
+        long txFee = intent.getLongExtra("fee", 0);
+        spent = Amount.fromBCH(bchAmount).getSatoshis() + txFee;
+        serializedTx = intent.getByteArrayExtra("serializedTransaction");
+        inputVals = new ArrayList<>();
+        for (String s : intent.getStringArrayListExtra("inputVals")) {
+            inputVals.add(Long.valueOf(s));
+        }
+
+        TextView amountTxtView = findViewById(R.id.confirmBchAmount);
+        amountTxtView.setText(getString(R.string.bch_amount, bchAmount));
+
+        TextView fiatAmountTxtView = findViewById(R.id.confirmFiatAmount);
+        fiatAmountTxtView.setText(formattedFiat);
+
+        // Send All, when not all the coins fit in one transaction: what this one sends is the
+        // amount above, and the rest stays for another send.
+        long left = intent.getLongExtra("leftAmount", 0);
+        if (left > 0) {
+            TextView note = findViewById(R.id.sweepLeftNote);
+            note.setText(getString(R.string.sweep_left, new Amount(left).toString()));
+            note.setVisibility(View.VISIBLE);
+        }
+        return txFee;
+    }
+
+    /**
+     * showTokenSend shows a send of the token category from what the wallet says of the
+     * transaction it created, which is the one signed, and returns its fee. A transaction that
+     * doesn't match the send isn't shown as one, and can't be signed.
+     */
+    private long showTokenSend(Intent intent, String category) {
+        Api.CreateTransactionResponse tx;
+        TokenSend send;
+        try {
+            tx = Api.CreateTransactionResponse.parseFrom(intent.getByteArrayExtra(EXTRA_TOKEN_TRANSACTION));
+            send = TokenSend.of(category, paymentAddr, tx.getOutputsList(), tx.getFee());
+        } catch (Exception e) {
+            e.printStackTrace();
+            swipeButton.setEnabled(false);
+            CoordinatorLayout layout = findViewById(R.id.confirmationMainLayout);
+            Snackbar snackbar = Snackbar.make(layout, R.string.token_send_unexpected, Snackbar.LENGTH_INDEFINITE);
+            snackbar.setTextMaxLines(5);
+            snackbar.show();
+            serializedTx = null;
+            inputVals = new ArrayList<>();
+            return 0;
+        }
+        serializedTx = tx.getSerializedTransaction().toByteArray();
+        inputVals = new ArrayList<>(tx.getInputValuesList());
+        spent = send.total();
+
+        ImageView icon = findViewById(R.id.confirmTokenIcon);
+        TokenIcons.showIcon(icon, category, getResources().getDimensionPixelSize(R.dimen.token_screen_icon));
+        icon.setVisibility(View.VISIBLE);
+
+        TextView amount = findViewById(R.id.confirmBchAmount);
+        amount.setText(tokenAmount(category, send.fungibleSent));
+
+        // The token's name, up to two lines, and on a line of its own under it, how far to trust
+        // it and its short ID, which a long name never cuts off. The ID shows once: a token
+        // without a name has none to show, and one whose amount has the ID for its unit has it
+        // there.
+        String shortId = TokenBalance.shortId(category);
+        TextView name = findViewById(R.id.confirmFiatAmount);
+        String title = TokenLabels.title(category);
+        if (title.equals(shortId)) {
+            name.setVisibility(View.GONE);
+        } else {
+            name.setMaxLines(2);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            TokenLabels.showTitle(name, category, title, false);
+        }
+        TextView badge = findViewById(R.id.confirmTokenBadge);
+        int trust = TokenLabels.badge(category);
+        boolean idShown = TokenLabels.unit(category).equals(shortId);
+        if (trust == 0) {
+            badge.setText(shortId);
+            badge.setVisibility(idShown ? View.GONE : View.VISIBLE);
+        } else {
+            badge.setText(idShown ? getString(trust) : getString(R.string.token_badge_and_id, getString(trust), shortId));
+            badge.setVisibility(View.VISIBLE);
+        }
+
+        long left = intent.getLongExtra(EXTRA_TOKEN_LEFT, 0);
+        if (left > 0) {
+            TextView note = findViewById(R.id.sweepLeftNote);
+            note.setText(getString(R.string.token_will_remain, tokenAmount(category, left)));
+            note.setVisibility(View.VISIBLE);
+        }
+
+        findViewById(R.id.tokenBchRows).setVisibility(View.VISIBLE);
+        TextView bch = findViewById(R.id.tokenBch);
+        bch.setText(getString(R.string.bch_amount, new Amount(send.bchSent).exact()));
+        findViewById(R.id.tokenTotalRows).setVisibility(View.VISIBLE);
+        TextView total = findViewById(R.id.tokenTotal);
+        total.setText(getString(R.string.bch_amount, new Amount(send.total()).exact()));
+
+        // The recipient, its first and last four characters in bold, as a copied address is
+        // told apart by its ends.
+        TextView address = findViewById(R.id.paymentAddress);
+        address.setText(emphasizeEnds(paymentAddr));
+        return tx.getFee();
+    }
+
+    // tokenAmount shows an amount of the token with its unit, as the send screen does.
+    private String tokenAmount(String category, long amount) {
+        return getString(R.string.token_amount_unit,
+                TokenLabels.number(category, BigInteger.valueOf(amount)), TokenLabels.unit(category));
+    }
+
+    /**
+     * emphasizeEnds returns an address with the first and last four characters of its payload, the
+     * part after its prefix, in bold, as those are what a person compares.
+     */
+    static CharSequence emphasizeEnds(String address) {
+        SpannableString text = new SpannableString(address);
+        int start = address.indexOf(':') + 1;
+        if (address.length() - start < 8) {
+            return text;
+        }
+        text.setSpan(new StyleSpan(Typeface.BOLD), start, start + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new StyleSpan(Typeface.BOLD), address.length() - 4, address.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     @Override

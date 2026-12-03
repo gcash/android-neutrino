@@ -46,6 +46,14 @@ public class Amount {
     }
 
     /**
+     * exact writes the amount in BCH with all eight decimals, as rows of amounts that are read
+     * together line up.
+     */
+    public String exact() {
+        return localize(BigDecimal.valueOf(this.satoshis, 8).toPlainString());
+    }
+
+    /**
      * withSymbol writes the amount after the BCH symbol, with its sign first.
      */
     public String withSymbol() {

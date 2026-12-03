@@ -218,6 +218,8 @@ public class TokenActivity extends AppCompatActivity {
             findViewById(R.id.tokenHistoryLoading).setVisibility(View.VISIBLE);
             readTransactions();
         }
+        findViewById(R.id.tokenSend).setOnClickListener(v ->
+                TokenSendActivity.openFungible(this, category, settings.getFeePerByte()));
         showToken(tokens);
         askWallet();
     }
@@ -642,6 +644,8 @@ public class TokenActivity extends AppCompatActivity {
         TextView nftLine = findViewById(R.id.tokenNfts);
         TextView bch = findViewById(R.id.tokenBch);
         String nftText = getResources().getQuantityString(R.plurals.token_nfts, token.nfts, token.nfts);
+        // Send, for the fungible amount, on the token's own screen.
+        findViewById(R.id.tokenSend).setVisibility(!collection && token.amount > 0 ? View.VISIBLE : View.GONE);
         if (collection) {
             // The rows are the collection, so how many there are is a detail.
             amount.setVisibility(View.GONE);
