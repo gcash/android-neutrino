@@ -120,7 +120,8 @@
                 android:textColor="@color/liteGrey"
                 android:textSize="13sp" />
 
-            <!-- Send, at the foot of the header, under what it sends: the fungible amount. -->
+            <!-- Send, at the foot of the header, under what it sends: the fungible amount, or the
+                 NFTs picked. -->
             <FrameLayout
                 style="@style/Column"
                 android:layout_height="wrap_content">

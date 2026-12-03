@@ -5,10 +5,13 @@ import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -16,6 +19,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import cash.bchd.android_neutrino.R;
 import cash.bchd.android_neutrino.wallet.TokenNft;
@@ -41,14 +45,20 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
     private final int iconSize;
     private final NftArt loader;
     private List<TokenNft> nfts = Collections.emptyList();
+    // A long press, which starts picking NFTs, or null for none.
+    private OnClick onLongClick;
+    // The NFTs picked, by their outputs, while NFTs are being picked, or null.
+    private Set<String> picked;
 
     public static final class Row extends RecyclerView.ViewHolder {
+        final CheckBox check;
         final ImageView icon;
         final TextView commitment;
         final TextView capability;
 
         Row(View v) {
             super(v);
+            check = v.findViewById(R.id.nftCheck);
             icon = v.findViewById(R.id.nftIcon);
             commitment = v.findViewById(R.id.nftCommitment);
             capability = v.findViewById(R.id.nftCapability);
@@ -65,6 +75,29 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
         this.onClick = onClick;
         loader = new NftArt(context, (loadedCategory, commitment) -> artLoaded(commitment));
         iconSize = context.getResources().getDimensionPixelSize(R.dimen.token_row_icon);
+    }
+
+    /**
+     * nfts returns the NFTs, in the order of their rows.
+     */
+    public List<TokenNft> nfts() {
+        return nfts;
+    }
+
+    /**
+     * setOnLongClick has a long press on a row tell onLongClick of its NFT.
+     */
+    public void setOnLongClick(OnClick onLongClick) {
+        this.onLongClick = onLongClick;
+    }
+
+    /**
+     * setPicked shows which NFTs are picked, by outpoint, with a check on each row, or, for null,
+     * no checks, as NFTs aren't being picked.
+     */
+    public void setPicked(Set<String> picked) {
+        this.picked = picked;
+        notifyItemRangeChanged(0, nfts.size());
     }
 
     /**
@@ -225,12 +258,30 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
             default:
                 row.capability.setText(null);
         }
+        boolean isPicked = picked != null && picked.contains(nft.outpoint());
+        row.check.setVisibility(picked != null ? View.VISIBLE : View.GONE);
+        row.check.setChecked(isPicked);
+        // As the check is only to see, the row says whether it's picked, as TalkBack reads it,
+        // and that a long press picks it.
+        row.itemView.setSelected(isPicked);
+        ViewCompat.setStateDescription(row.itemView, picked == null ? null
+                : row.itemView.getContext().getString(isPicked ? R.string.nft_selected : R.string.nft_not_selected));
+        String pickLabel = onLongClick != null && picked == null
+                ? row.itemView.getContext().getString(R.string.select_nfts) : null;
+        ViewCompat.replaceAccessibilityAction(row.itemView,
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK, pickLabel, null);
         // A list only to see, as a send's, has rows that do nothing when tapped.
         if (onClick != null) {
             row.itemView.setOnClickListener(v -> onClick.onClick(nft));
         } else {
             row.itemView.setOnClickListener(null);
             row.itemView.setClickable(false);
+        }
+        if (onLongClick != null) {
+            row.itemView.setOnLongClickListener(v -> {
+                onLongClick.onClick(nft);
+                return true;
+            });
         }
     }
 

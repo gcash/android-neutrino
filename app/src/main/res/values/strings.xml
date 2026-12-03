@@ -95,6 +95,17 @@
     <string name="nfts_capability_count">%1$d %2$s</string>
     <string name="nfts_capability_counts">%1$s, %2$s</string>
     <string name="nfts_gone">The wallet no longer holds these NFTs.</string>
+    <!-- Picking NFTs of a collection to send. -->
+    <string name="select_nfts">Select</string>
+    <string name="select_all">Select all</string>
+    <!-- How TalkBack says whether an NFT's row is picked, while NFTs are being picked. -->
+    <string name="nft_selected">Selected</string>
+    <string name="nft_not_selected">Not selected</string>
+    <plurals name="nfts_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="send_n">Send %1$d</string>
     <string name="pay_to">PAY TO</string>
     <string name="payment_address">PAYMENT ADDRESS</string>
     <string name="network_fee">NETWORK FEE</string>

@@ -13,12 +13,14 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.lifecycle.Lifecycle;
@@ -44,10 +46,12 @@ import java.util.concurrent.Executors;
 import cash.bchd.android_neutrino.tokens.TokenIcons;
 import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.tokens.NftAdapter;
+import cash.bchd.android_neutrino.tokens.NftPicks;
 import cash.bchd.android_neutrino.wallet.Amount;
 import cash.bchd.android_neutrino.wallet.Network;
 import cash.bchd.android_neutrino.wallet.TokenBalance;
 import cash.bchd.android_neutrino.wallet.TokenMeta;
+import cash.bchd.android_neutrino.wallet.TokenNft;
 import cash.bchd.android_neutrino.wallet.TransactionData;
 import cash.bchd.android_neutrino.wallet.TransactionList;
 import cash.bchd.android_neutrino.wallet.Wallet;
@@ -78,6 +82,14 @@ public class TokenActivity extends AppCompatActivity {
     // The screen's pages, a collection's NFTs and the token's Activity, and which is Activity.
     private TokenPages pages;
     private int activityPage;
+    private ViewPager2 pager;
+    // What the wallet holds of the token, as last shown, of which the NFTs picked are sent.
+    private TokenBalance held;
+    // NFTs of a collection being picked to send: those picked, and the bar over the toolbar
+    // while they're picked, or null.
+    private final NftPicks picks = new NftPicks();
+    private ActionMode picking;
+    private static final String STATE_PICKED = "picked";
     // Those of the transactions the main screen saved that changed the token, as they keep the
     // fiat values and memos that the wallet doesn't have, with what the wallet told since, or null
     // until the screen has them.
@@ -215,7 +227,21 @@ public class TokenActivity extends AppCompatActivity {
         List<RecyclerView.Adapter<?>> lists = new ArrayList<>();
         List<Consumer<RecyclerView>> setUps = new ArrayList<>();
         if (collection) {
-            nfts = new NftAdapter(this, category, nft -> NftActivity.open(this, category, nft));
+            // A tap opens an NFT, or while NFTs are being picked, picks it or unpicks it, and a
+            // long press starts picking them.
+            nfts = new NftAdapter(this, category, nft -> {
+                if (picking != null) {
+                    toggle(nft);
+                } else {
+                    NftActivity.open(this, category, nft);
+                }
+            });
+            nfts.setOnLongClick(nft -> {
+                if (picking == null) {
+                    startPicking();
+                    toggle(nft);
+                }
+            });
             nftsReady = TokenLabels.hasNftTypes(category);
             lists.add(nfts);
             setUps.add(list -> list.setItemAnimator(null));
@@ -224,7 +250,7 @@ public class TokenActivity extends AppCompatActivity {
         lists.add(history);
         setUps.add(historyRows);
         pages = new TokenPages(lists, setUps, savedInstanceState);
-        ViewPager2 pager = findViewById(R.id.tokenPages);
+        pager = findViewById(R.id.tokenPages);
         pager.setAdapter(pages);
         if (collection) {
             TabLayout tabs = findViewById(R.id.tokenTabs);
@@ -239,10 +265,124 @@ public class TokenActivity extends AppCompatActivity {
         // Until the rows are ready, as finding them takes a while in a long history.
         pages.setLoading(activityPage, true);
         readTransactions();
-        findViewById(R.id.tokenSend).setOnClickListener(v ->
-                TokenSendActivity.openFungible(this, category, settings.getFeePerByte()));
+        findViewById(R.id.tokenSend).setOnClickListener(v -> send());
         showToken(tokens);
         askWallet();
+        if (collection && savedInstanceState != null && savedInstanceState.getStringArrayList(STATE_PICKED) != null) {
+            picks.restore(savedInstanceState.getStringArrayList(STATE_PICKED));
+            startPicking();
+        }
+    }
+
+    // send opens the send screen for the NFTs picked, while there are some, or else for the
+    // fungible amount. The NFTs are those of the wallet's that are picked, in the order of their
+    // rows, so that picks restored before the rows are back still name them, and none is never
+    // taken for all.
+    private void send() {
+        if (picking != null && picks.size() > 0) {
+            List<TokenNft> picked = held != null ? picks.inOrder(nfts.nfts(), held.collection)
+                    : Collections.emptyList();
+            if (!picked.isEmpty()) {
+                TokenSendActivity.openNfts(this, category, picked, settings.getFeePerByte());
+            }
+        } else if (!collection && held != null && held.amount > 0) {
+            TokenSendActivity.openFungible(this, category, settings.getFeePerByte());
+        }
+    }
+
+    // startPicking starts picking NFTs to send: the bar over the toolbar says how many are
+    // picked, with Select all until all are, the tabs stay on the NFTs, and the rows show checks.
+    private void startPicking() {
+        picking = startSupportActionMode(new ActionMode.Callback() {
+            @Override
+            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+                mode.getMenuInflater().inflate(R.menu.nft_selection, menu);
+                return true;
+            }
+
+            @Override
+            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+                MenuItem selectAll = menu.findItem(R.id.selectAll);
+                boolean show = held == null || picks.size() < held.collection.size();
+                if (selectAll.isVisible() == show) {
+                    return false;
+                }
+                selectAll.setVisible(show);
+                return true;
+            }
+
+            @Override
+            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+                if (item.getItemId() == R.id.selectAll && held != null) {
+                    picks.pickAll(held.collection);
+                    showPicks();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public void onDestroyActionMode(ActionMode mode) {
+                // X, Back, or the last unpicked: the picking is over.
+                picking = null;
+                picks.restore(Collections.emptyList());
+                holdTabs(false);
+                nfts.setPicked(null);
+                updateSend();
+            }
+        });
+        pager.setCurrentItem(0, false);
+        holdTabs(true);
+        showPicks();
+    }
+
+    // toggle picks an NFT, or unpicks it, which ends the picking if it was the last.
+    private void toggle(TokenNft nft) {
+        if (picks.toggle(nft)) {
+            picking.finish();
+            return;
+        }
+        showPicks();
+    }
+
+    // showPicks shows how many NFTs are picked, checks their rows, shows Select all while some
+    // aren't, and has Send send them.
+    private void showPicks() {
+        if (picking == null) {
+            return;
+        }
+        picking.setTitle(getResources().getQuantityString(R.plurals.nfts_selected, picks.size(), picks.size()));
+        picking.invalidate();
+        nfts.setPicked(picks.keys());
+        updateSend();
+    }
+
+    // holdTabs keeps the pager on the NFTs while they're picked, and lets it go after.
+    private void holdTabs(boolean hold) {
+        pager.setUserInputEnabled(!hold);
+        TabLayout tabs = findViewById(R.id.tokenTabs);
+        for (int i = 0; i < tabs.getTabCount(); i++) {
+            TabLayout.Tab tab = tabs.getTabAt(i);
+            if (tab != null) {
+                tab.view.setClickable(!hold);
+            }
+        }
+    }
+
+    // updateSend shows the header's one button: Send and how many, for the NFTs picked, while
+    // there are some, or else Send, for the fungible amount, on a token's own screen while the
+    // wallet holds some, or none.
+    private void updateSend() {
+        Button send = findViewById(R.id.tokenSend);
+        if (held != null && picking != null && picks.size() > 0) {
+            send.setText(getString(R.string.send_n, picks.size()));
+            send.setVisibility(View.VISIBLE);
+        } else if (held != null && !collection && held.amount > 0) {
+            send.setText(R.string.send);
+            send.setVisibility(View.VISIBLE);
+        } else {
+            send.setVisibility(View.GONE);
+        }
     }
 
     // readTransactions shows those of the transactions the main screen saved that changed the
@@ -556,6 +696,9 @@ public class TokenActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        if (picking != null) {
+            outState.putStringArrayList(STATE_PICKED, new ArrayList<>(picks.keys()));
+        }
         pages.saveState(outState);
     }
 
@@ -625,6 +768,8 @@ public class TokenActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.token, menu);
+        // Picking NFTs to send, on a collection's screen.
+        menu.findItem(R.id.selectNfts).setVisible(collection);
         return true;
     }
 
@@ -633,6 +778,11 @@ public class TokenActivity extends AppCompatActivity {
         int itemId = item.getItemId();
         if (itemId == android.R.id.home) {
             finish();
+            return true;
+        } else if (itemId == R.id.selectNfts) {
+            if (picking == null) {
+                startPicking();
+            }
             return true;
         } else if (itemId == R.id.copyTokenId) {
             copyTokenId(this, layout, category);
@@ -671,8 +821,7 @@ public class TokenActivity extends AppCompatActivity {
         TextView nftLine = findViewById(R.id.tokenNfts);
         TextView bch = findViewById(R.id.tokenBch);
         String nftText = getResources().getQuantityString(R.plurals.token_nfts, token.nfts, token.nfts);
-        // Send, for the fungible amount, on the token's own screen.
-        findViewById(R.id.tokenSend).setVisibility(!collection && token.amount > 0 ? View.VISIBLE : View.GONE);
+        held = token;
         if (collection) {
             // The rows are the collection, so how many there are is a detail, on the line a
             // token's NFTs have under its amount, as far below the badge as the amount is.
@@ -685,6 +834,13 @@ public class TokenActivity extends AppCompatActivity {
             if (nftsReady) {
                 nfts.setNfts(token.collection);
             }
+            // Those picked that were sent elsewhere drop out, and the picking ends with the last.
+            if (picks.keepHeld(token.collection) && picking != null) {
+                picking.finish();
+            } else {
+                showPicks();
+            }
+            updateSend();
             return;
         }
         if (token.amount == 0 && token.nfts > 0) {
@@ -698,6 +854,7 @@ public class TokenActivity extends AppCompatActivity {
         }
         bch.setText(getString(R.string.token_bch_held, new Amount(token.satoshisAboveFloor).toString()));
         bch.setVisibility(token.satoshisAboveFloor > 0 ? View.VISIBLE : View.GONE);
+        updateSend();
     }
 
     // Listener updates the screen with what the wallet tells it, on the UI thread, while the

@@ -3,6 +3,13 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- A collection's, to pick NFTs to send, as a long press on one does. -->
+    <item
+        android:id="@+id/selectNfts"
+        android:title="@string/select_nfts"
+        android:visible="false"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/copyTokenId"
         android:title="@string/copy_token_id"

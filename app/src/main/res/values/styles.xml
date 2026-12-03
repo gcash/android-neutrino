@@ -7,6 +7,16 @@
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="textInputStyle">@style/TextInput</item>
+        <!-- Picking NFTs puts its bar over the toolbar, rather than below it. -->
+        <item name="windowActionModeOverlay">true</item>
+    </style>
+
+    <style name="SelectionBar" parent="Widget.AppCompat.ActionMode">
+        <item name="titleTextStyle">@style/SelectionBarTitle</item>
+    </style>
+
+    <style name="SelectionBarTitle" parent="TextAppearance.AppCompat.Widget.ActionMode.Title">
+        <item name="android:textColor">@android:color/white</item>
     </style>
 
     <!-- A screen's main button, as Send. -->
@@ -62,5 +72,10 @@
         <item name="android:textColorPrimary">@android:color/white</item>
         <item name="android:textColorSecondary">@android:color/white</item>
         <item name="actionMenuTextColor">@android:color/white</item>
+        <!-- The bar that picking NFTs puts over the toolbar, in the toolbar's colors, with an
+             X that ends the picking. -->
+        <item name="actionModeBackground">@color/colorPrimaryDark</item>
+        <item name="actionModeCloseDrawable">@drawable/ic_close</item>
+        <item name="actionModeStyle">@style/SelectionBar</item>
     </style>
 </resources>

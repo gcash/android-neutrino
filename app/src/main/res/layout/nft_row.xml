@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row of a token's collection: an NFT's art, its name or commitment and what it can do. -->
+<!-- A row of a token's collection: an NFT's art, its name or commitment and what it can do, and
+     while NFTs are being picked, whether it is. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="@dimen/list_row"
     android:gravity="center_vertical"
     android:orientation="horizontal">
+
+    <!-- Whether the NFT is picked, while NFTs are being picked to send. The row takes the
+         taps. -->
+    <CheckBox
+        android:id="@+id/nftCheck"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <ImageView
         android:id="@+id/nftIcon"
