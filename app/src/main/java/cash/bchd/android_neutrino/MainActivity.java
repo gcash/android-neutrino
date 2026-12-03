@@ -1,5 +1,6 @@
 package cash.bchd.android_neutrino;
 
+import android.app.Activity;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Notification;
@@ -102,6 +103,21 @@ public class MainActivity extends CloseActivity {
 
     // EXTRA_HIDDEN_TOKEN is the token a screen just hid, whose hiding can be undone.
     static final String EXTRA_HIDDEN_TOKEN = "hiddenToken";
+    // EXTRA_SHOW_TOKENS has the screen show its Tokens page, as after the last of a token was
+    // sent from its screen.
+    static final String EXTRA_SHOW_TOKENS = "showTokens";
+
+    /**
+     * openTokens goes back to the main screen's Tokens page from a token's screen, closing the
+     * screens on the way.
+     */
+    static void openTokens(Activity screen) {
+        Intent intent = new Intent(screen, MainActivity.class);
+        intent.putExtra(EXTRA_SHOW_TOKENS, true);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        screen.startActivity(intent);
+        screen.finish();
+    }
     // Reads the saved transactions, one read at a time.
     private static final ExecutorService STORE_READER = Executors.newSingleThreadExecutor();
     // How long the hiding of a token can be undone.
@@ -520,6 +536,7 @@ public class MainActivity extends CloseActivity {
             showBalance(settings.getLastBalance());
             mAdapter.setBlockHeight(settings.getLastBlockHeight());
             offerUndoHide();
+            showTokensAsked();
         }
     }
 
@@ -899,6 +916,19 @@ public class MainActivity extends CloseActivity {
         // for a screen that's made anew. Whichever comes first takes it.
         setIntent(intent);
         offerUndoHide();
+        showTokensAsked();
+    }
+
+    // showTokensAsked shows the Tokens page if the intent asks, while the wallet holds tokens,
+    // and else the Activity page stays.
+    private void showTokensAsked() {
+        if (!getIntent().getBooleanExtra(EXTRA_SHOW_TOKENS, false)) {
+            return;
+        }
+        getIntent().removeExtra(EXTRA_SHOW_TOKENS);
+        if (tabs.getVisibility() == View.VISIBLE) {
+            pages.setCurrentItem(MainPages.TOKENS, false);
+        }
     }
 
     // The token whose hiding can still be undone, which isn't to be forgotten yet.

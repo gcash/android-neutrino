@@ -18,6 +18,8 @@ import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -67,6 +69,15 @@ public class NftActivity extends AppCompatActivity {
     private String commitment;
     // The NFT as the wallet holds it, which Send sends, or null once it's gone.
     private TokenNft held;
+    // The send screen, after whose payment the NFT is gone, and so is its screen, which tells the
+    // screen that opened it.
+    private final ActivityResultLauncher<Intent> sendScreen =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    setResult(RESULT_OK);
+                    finish();
+                }
+            });
     private NftArt art;
     // How many more times to look for what a fetch brought.
     private int refreshesLeft;
@@ -96,11 +107,19 @@ public class NftActivity extends AppCompatActivity {
      * open opens the screen of one of the token's NFTs.
      */
     static void open(Context context, String category, TokenNft nft) {
+        context.startActivity(intent(context, category, nft));
+    }
+
+    /**
+     * intent returns the intent that opens the NFT's screen, whose result is RESULT_OK once the
+     * NFT was sent from it.
+     */
+    static Intent intent(Context context, String category, TokenNft nft) {
         Intent intent = new Intent(context, NftActivity.class);
         intent.putExtra(TokenActivity.EXTRA_CATEGORY, category);
         intent.putExtra(EXTRA_TXID, nft.txid);
         intent.putExtra(EXTRA_INDEX, nft.index);
-        context.startActivity(intent);
+        return intent;
     }
 
     @Override
@@ -129,7 +148,8 @@ public class NftActivity extends AppCompatActivity {
 
         findViewById(R.id.nftSend).setOnClickListener(v -> {
             if (held != null) {
-                TokenSendActivity.openNfts(this, category, Collections.singletonList(held), settings.getFeePerByte());
+                sendScreen.launch(TokenSendActivity.nfts(this, category, Collections.singletonList(held),
+                        settings.getFeePerByte()));
             }
         });
 

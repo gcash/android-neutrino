@@ -121,19 +121,23 @@ public class TokenSendActivity extends AppCompatActivity {
     private Button sendButton;
     private ProgressBar sendProgress;
 
-    /** openFungible opens the screen to send the fungible amount of category. */
-    static void openFungible(Context context, String category, int feePerByte) {
+    /**
+     * fungible returns the intent that opens the screen to send the fungible amount of category.
+     * The screen's result is RESULT_OK once the payment is sent.
+     */
+    static Intent fungible(Context context, String category, int feePerByte) {
         Intent intent = new Intent(context, TokenSendActivity.class);
         intent.putExtra(EXTRA_CATEGORY, category);
         intent.putExtra(EXTRA_FEE_PER_BYTE, feePerByte);
-        context.startActivity(intent);
+        return intent;
     }
 
     /**
-     * openNfts opens the screen to send NFTs of category: those of nfts, in their order, which
-     * must name at least one, as no list ever stands for all of them.
+     * nfts returns the intent that opens the screen to send NFTs of category: those of nfts, in
+     * their order, which must name at least one, as no list ever stands for all of them. The
+     * screen's result is RESULT_OK once the payment is sent.
      */
-    static void openNfts(Context context, String category, List<TokenNft> nfts, int feePerByte) {
+    static Intent nfts(Context context, String category, List<TokenNft> nfts, int feePerByte) {
         if (nfts.isEmpty()) {
             throw new IllegalArgumentException("no NFTs to send");
         }
@@ -145,7 +149,7 @@ public class TokenSendActivity extends AppCompatActivity {
         intent.putExtra(EXTRA_CATEGORY, category);
         intent.putExtra(EXTRA_FEE_PER_BYTE, feePerByte);
         intent.putStringArrayListExtra(EXTRA_NFTS, outputs);
-        context.startActivity(intent);
+        return intent;
     }
 
     /**

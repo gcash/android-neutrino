@@ -18,6 +18,8 @@ import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.ActionMode;
@@ -105,6 +107,27 @@ public class TokenActivity extends AppCompatActivity {
     // while they're picked, or null.
     private final NftPicks picks = new NftPicks();
     private ActionMode picking;
+    // The send screen, after whose payment the picking is over, and with none of the token left,
+    // the main screen's tokens are next.
+    private final ActivityResultLauncher<Intent> sendScreen =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    sent = true;
+                    if (picking != null) {
+                        picking.finish();
+                    }
+                }
+            });
+    // Whether a payment was sent from the screen, kept with it when it's made anew.
+    private boolean sent;
+    private static final String STATE_SENT = "sent";
+    // An NFT's screen, which says when the NFT was sent from it, as this one's send screen does.
+    private final ActivityResultLauncher<Intent> nftScreen =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    sent = true;
+                }
+            });
     private static final String STATE_PICKED = "picked";
     // Those of the transactions the main screen saved that changed the token, as they keep the
     // fiat values and memos that the wallet doesn't have, with what the wallet told since, or null
@@ -208,6 +231,7 @@ public class TokenActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        sent = savedInstanceState != null && savedInstanceState.getBoolean(STATE_SENT);
         setContentView(R.layout.activity_token);
         SystemBars.apply(this);
         category = getIntent().getStringExtra(EXTRA_CATEGORY);
@@ -254,7 +278,7 @@ public class TokenActivity extends AppCompatActivity {
                 if (picking != null) {
                     toggle(nft);
                 } else {
-                    NftActivity.open(this, category, nft);
+                    nftScreen.launch(NftActivity.intent(this, category, nft));
                 }
             });
             nfts.setOnLongClick(nft -> {
@@ -304,10 +328,10 @@ public class TokenActivity extends AppCompatActivity {
             List<TokenNft> picked = held != null ? picks.inOrder(nfts.nfts(), held.collection)
                     : Collections.emptyList();
             if (!picked.isEmpty()) {
-                TokenSendActivity.openNfts(this, category, picked, settings.getFeePerByte());
+                sendScreen.launch(TokenSendActivity.nfts(this, category, picked, settings.getFeePerByte()));
             }
         } else if (picking == null && kind != Kind.NFTS && held != null && held.amount > 0) {
-            TokenSendActivity.openFungible(this, category, settings.getFeePerByte());
+            sendScreen.launch(TokenSendActivity.fungible(this, category, settings.getFeePerByte()));
         }
     }
 
@@ -720,6 +744,7 @@ public class TokenActivity extends AppCompatActivity {
         if (picking != null) {
             outState.putStringArrayList(STATE_PICKED, new ArrayList<>(picks.keys()));
         }
+        outState.putBoolean(STATE_SENT, sent);
         pages.saveState(outState);
     }
 
@@ -840,6 +865,15 @@ public class TokenActivity extends AppCompatActivity {
         TokenBalance found = TokenBalance.find(tokens, category);
         TokenBalance token = found != null ? found
                 : new TokenBalance(category, 0, 0, 0, Collections.emptyList());
+        // After a send that left none of the token, the main screen's tokens are next, once, as
+        // the wallet can tell of the token again while the screen closes.
+        if (isFinishing()) {
+            return;
+        }
+        if (sent && token.amount == 0 && token.nfts == 0) {
+            MainActivity.openTokens(this);
+            return;
+        }
         if (becomes(token)) {
             return;
         }
