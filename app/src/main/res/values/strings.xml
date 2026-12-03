@@ -117,7 +117,7 @@
     <string name="memo">MEMO</string>
     <string name="to_address">To Address</string>
     <string name="to_token_address">To Token Address (z…)</string>
-    <string name="payment_sent">Payment Sent!</string>
+    <string name="payment_sent">Payment Sent</string>
     <string name="enter_pin">Enter PIN</string>
     <string name="pin_locked_out">Too many invalid PIN attempts. Wait five minutes.</string>
     <string name="wrong_pin">That PIN didn\'t unlock the wallet.</string>
