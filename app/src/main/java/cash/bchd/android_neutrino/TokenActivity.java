@@ -61,8 +61,11 @@ import walletrpc.Api;
 /**
  * TokenActivity shows a token the wallet holds, under a header like the main screen's: its
  * identicon, how much the wallet holds of it, the BCH that its outputs carry above the floor, and
- * its token ID, which a tap copies. Below are the transactions that changed it, or, for its
- * collection, its NFTs. Its menu copies the token ID, and hides the token from the main screen.
+ * its token ID, which a tap copies. Below are the transactions that changed it, and for a
+ * collection, or a token held both as a fungible amount and as NFTs, its NFTs on a tab before
+ * them. Send, at the foot of the header, sends the fungible amount, or the NFTs picked, which a
+ * long press or Select in its menu starts. Its menu also copies the token ID, and hides the
+ * token from the main screen.
  * While it's in front, it takes the wallet's notifications, which the main screen takes back when
  * it comes back.
  */
@@ -71,9 +74,22 @@ public class TokenActivity extends AppCompatActivity {
     static final String EXTRA_CATEGORY = "category";
     // Whether the screen shows the token's NFTs, rather than its history.
     static final String EXTRA_COLLECTION = "collection";
+    // The kind the screen became, which a screen made anew keeps, whatever the wallet last saved.
+    private static final String EXTRA_KIND = "kind";
 
     private String category;
-    private boolean collection;
+
+    // What a screen shows of the token: its fungible amount, a collection's NFTs, or, for a token
+    // held both ways, its amount with its NFTs on a tab, as a collection's are.
+    private enum Kind {
+        FUNGIBLE,
+        NFTS,
+        BOTH
+    }
+
+    // What the wallet held of the token as the screen opened; the screen becomes another kind's
+    // when that changes.
+    private Kind kind;
     private Settings settings;
     private Network network;
     private CoordinatorLayout layout;
@@ -195,8 +211,13 @@ public class TokenActivity extends AppCompatActivity {
         setContentView(R.layout.activity_token);
         SystemBars.apply(this);
         category = getIntent().getStringExtra(EXTRA_CATEGORY);
-        collection = getIntent().getBooleanExtra(EXTRA_COLLECTION, false);
+        boolean collection = getIntent().getBooleanExtra(EXTRA_COLLECTION, false);
         settings = Settings.get(this);
+        // As the screen became, or else as the wallet last held the token.
+        String became = getIntent().getStringExtra(EXTRA_KIND);
+        TokenBalance known = TokenBalance.find(settings.getLastTokens(), category);
+        kind = became != null ? Kind.valueOf(became) : collection ? Kind.NFTS
+                : known != null && known.amount > 0 && known.nfts > 0 ? Kind.BOTH : Kind.FUNGIBLE;
         network = settings.getNetwork();
         Networks.showBadge(this, network);
         layout = findViewById(R.id.tokenLayout);
@@ -226,7 +247,7 @@ public class TokenActivity extends AppCompatActivity {
         };
         List<RecyclerView.Adapter<?>> lists = new ArrayList<>();
         List<Consumer<RecyclerView>> setUps = new ArrayList<>();
-        if (collection) {
+        if (kind != Kind.FUNGIBLE) {
             // A tap opens an NFT, or while NFTs are being picked, picks it or unpicks it, and a
             // long press starts picking them.
             nfts = new NftAdapter(this, category, nft -> {
@@ -252,7 +273,7 @@ public class TokenActivity extends AppCompatActivity {
         pages = new TokenPages(lists, setUps, savedInstanceState);
         pager = findViewById(R.id.tokenPages);
         pager.setAdapter(pages);
-        if (collection) {
+        if (kind != Kind.FUNGIBLE) {
             TabLayout tabs = findViewById(R.id.tokenTabs);
             new TabLayoutMediator(tabs, pager, (tab, position) ->
                     tab.setText(position == activityPage ? R.string.tab_activity : R.string.tab_nfts)).attach();
@@ -268,7 +289,7 @@ public class TokenActivity extends AppCompatActivity {
         findViewById(R.id.tokenSend).setOnClickListener(v -> send());
         showToken(tokens);
         askWallet();
-        if (collection && savedInstanceState != null && savedInstanceState.getStringArrayList(STATE_PICKED) != null) {
+        if (kind != Kind.FUNGIBLE && savedInstanceState != null && savedInstanceState.getStringArrayList(STATE_PICKED) != null) {
             picks.restore(savedInstanceState.getStringArrayList(STATE_PICKED));
             startPicking();
         }
@@ -285,7 +306,7 @@ public class TokenActivity extends AppCompatActivity {
             if (!picked.isEmpty()) {
                 TokenSendActivity.openNfts(this, category, picked, settings.getFeePerByte());
             }
-        } else if (!collection && held != null && held.amount > 0) {
+        } else if (picking == null && kind != Kind.NFTS && held != null && held.amount > 0) {
             TokenSendActivity.openFungible(this, category, settings.getFeePerByte());
         }
     }
@@ -370,14 +391,14 @@ public class TokenActivity extends AppCompatActivity {
     }
 
     // updateSend shows the header's one button: Send and how many, for the NFTs picked, while
-    // there are some, or else Send, for the fungible amount, on a token's own screen while the
-    // wallet holds some, or none.
+    // there are some; none while NFTs are being picked but none are, as a tap then can't mean
+    // the fungible amount; or else Send, for the fungible amount, while the wallet holds some.
     private void updateSend() {
         Button send = findViewById(R.id.tokenSend);
         if (held != null && picking != null && picks.size() > 0) {
             send.setText(getString(R.string.send_n, picks.size()));
             send.setVisibility(View.VISIBLE);
-        } else if (held != null && !collection && held.amount > 0) {
+        } else if (held != null && picking == null && kind != Kind.NFTS && held.amount > 0) {
             send.setText(R.string.send);
             send.setVisibility(View.VISIBLE);
         } else {
@@ -768,8 +789,8 @@ public class TokenActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.token, menu);
-        // Picking NFTs to send, on a collection's screen.
-        menu.findItem(R.id.selectNfts).setVisible(collection);
+        // Picking NFTs to send, where the screen lists them.
+        menu.findItem(R.id.selectNfts).setVisible(kind != Kind.FUNGIBLE);
         return true;
     }
 
@@ -810,27 +831,24 @@ public class TokenActivity extends AppCompatActivity {
     }
 
     // showToken shows how much the wallet holds of the token, among the token balances: its
-    // fungible amount, its NFTs, or both, on a line of their own, which opens them, and the BCH
-    // that its outputs carry above the floor, if any. The collection's screen lists its NFTs, and
-    // has the token's Activity on a tab of its own. The wallet holds none of a token it has sent away.
+    // fungible amount, its NFTs, or both, on a line of their own, and the BCH that its outputs
+    // carry above the floor, if any. The collection's screen lists its NFTs, and has the token's
+    // Activity on a tab of its own, as does the screen of a token held both ways. A screen of one
+    // kind becomes the other's when what the wallet holds changes. The wallet holds none of a
+    // token it has sent away.
     private void showToken(List<TokenBalance> tokens) {
         TokenBalance found = TokenBalance.find(tokens, category);
         TokenBalance token = found != null ? found
                 : new TokenBalance(category, 0, 0, 0, Collections.emptyList());
+        if (becomes(token)) {
+            return;
+        }
         TextView amount = findViewById(R.id.tokenAmount);
         TextView nftLine = findViewById(R.id.tokenNfts);
         TextView bch = findViewById(R.id.tokenBch);
         String nftText = getResources().getQuantityString(R.plurals.token_nfts, token.nfts, token.nfts);
         held = token;
-        if (collection) {
-            // The rows are the collection, so how many there are is a detail, on the line a
-            // token's NFTs have under its amount, as far below the badge as the amount is.
-            amount.setVisibility(View.GONE);
-            ((ViewGroup.MarginLayoutParams) nftLine.getLayoutParams()).topMargin =
-                    ((ViewGroup.MarginLayoutParams) amount.getLayoutParams()).topMargin;
-            nftLine.setText(nftText);
-            nftLine.setVisibility(View.VISIBLE);
-            bch.setVisibility(View.GONE);
+        if (kind != Kind.FUNGIBLE) {
             if (nftsReady) {
                 nfts.setNfts(token.collection);
             }
@@ -840,21 +858,49 @@ public class TokenActivity extends AppCompatActivity {
             } else {
                 showPicks();
             }
-            updateSend();
-            return;
         }
-        if (token.amount == 0 && token.nfts > 0) {
-            amount.setText(nftText);
-            nftLine.setVisibility(View.GONE);
-        } else {
-            amount.setText(TokenLabels.amount(category, token.amount));
-            nftLine.setText(getString(R.string.token_nfts_open, nftText));
-            nftLine.setOnClickListener(v -> openNfts(this, token));
-            nftLine.setVisibility(token.nfts > 0 ? View.VISIBLE : View.GONE);
+        updateSend();
+        switch (kind) {
+            case NFTS:
+                // The rows are the collection, so how many there are is a detail, on the line a
+                // token's NFTs have under its amount, as far below the badge as the amount is.
+                amount.setVisibility(View.GONE);
+                ((ViewGroup.MarginLayoutParams) nftLine.getLayoutParams()).topMargin =
+                        ((ViewGroup.MarginLayoutParams) amount.getLayoutParams()).topMargin;
+                nftLine.setText(nftText);
+                nftLine.setVisibility(View.VISIBLE);
+                bch.setVisibility(View.GONE);
+                return;
+            case BOTH:
+                // The NFTs are on their tab, so how many there are is a line under the amount.
+                amount.setText(TokenLabels.amount(category, token.amount));
+                nftLine.setText(nftText);
+                nftLine.setVisibility(View.VISIBLE);
+                break;
+            default:
+                amount.setText(TokenLabels.amount(category, token.amount));
+                nftLine.setVisibility(View.GONE);
         }
         bch.setText(getString(R.string.token_bch_held, new Amount(token.satoshisAboveFloor).toString()));
         bch.setVisibility(token.satoshisAboveFloor > 0 ? View.VISIBLE : View.GONE);
-        updateSend();
+    }
+
+    // becomes reopens the screen as the one for what the wallet now holds of the token, if it's
+    // another kind: a token's held both ways once it holds both, or a collection's or a fungible
+    // token's once the other is gone. It returns whether it did. One the wallet holds none of
+    // stays as it is.
+    private boolean becomes(TokenBalance token) {
+        if (token.amount == 0 && token.nfts == 0) {
+            return false;
+        }
+        Kind now = token.amount == 0 ? Kind.NFTS : token.nfts == 0 ? Kind.FUNGIBLE : Kind.BOTH;
+        if (now == kind) {
+            return false;
+        }
+        getIntent().putExtra(EXTRA_COLLECTION, now == Kind.NFTS);
+        getIntent().putExtra(EXTRA_KIND, now.name());
+        recreate();
+        return true;
     }
 
     // Listener updates the screen with what the wallet tells it, on the UI thread, while the
