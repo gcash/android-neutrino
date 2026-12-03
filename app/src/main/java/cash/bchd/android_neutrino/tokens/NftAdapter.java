@@ -22,8 +22,9 @@ import cash.bchd.android_neutrino.wallet.TokenNft;
 
 /**
  * NftAdapter lists the NFTs of a token's collection, a row for each: its art, its name or its
- * commitment, shortened when it's long, and what it can do, Minting or Mutable, which an immutable
- * NFT shows nothing for. With the token's images on, it loads the art of the rows that show.
+ * commitment, shortened when it's long, or that it has none, as its own screen says, and what it
+ * can do, Minting or Mutable, which an immutable NFT shows nothing for. With the token's images
+ * on, it loads the art of the rows that show.
  */
 public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
 
@@ -204,7 +205,8 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
             row.commitment.setTypeface(Typeface.DEFAULT);
             row.commitment.setText(name);
         } else if (nft.commitment.isEmpty()) {
-            row.commitment.setText(null);
+            row.commitment.setTypeface(Typeface.DEFAULT);
+            row.commitment.setText(R.string.nft_no_commitment);
         } else {
             row.commitment.setTypeface(Typeface.MONOSPACE);
             row.commitment.setText(shortCommitment(nft.commitment));
