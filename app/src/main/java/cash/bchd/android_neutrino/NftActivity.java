@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,6 +25,7 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 
@@ -413,11 +415,16 @@ public class NftActivity extends AppCompatActivity {
         // In hex, as it is: only the token's metadata can say how to read it.
         TextView commitment = findViewById(R.id.nftCommitment);
         if (nft.commitment.isEmpty()) {
+            // None, in grey as it isn't a value, which TalkBack reads as no commitment.
             commitment.setTypeface(Typeface.DEFAULT);
-            commitment.setText(R.string.nft_no_commitment);
+            commitment.setText(R.string.nft_none);
+            commitment.setTextColor(ContextCompat.getColor(this, R.color.grey));
+            commitment.setContentDescription(getString(R.string.nft_no_commitment));
             commitment.setOnClickListener(null);
         } else {
             commitment.setTypeface(Typeface.MONOSPACE);
+            commitment.setTextColor(Color.BLACK);
+            commitment.setContentDescription(null);
             commitment.setText(nft.commitment);
             commitment.setOnClickListener(v -> copyCommitment(nft.commitment));
         }

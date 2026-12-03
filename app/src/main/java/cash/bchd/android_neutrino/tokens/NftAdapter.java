@@ -1,6 +1,7 @@
 package cash.bchd.android_neutrino.tokens;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,6 +11,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.DiffUtil;
@@ -26,9 +28,9 @@ import cash.bchd.android_neutrino.wallet.TokenNft;
 
 /**
  * NftAdapter lists the NFTs of a token's collection, a row for each: its art, its name or its
- * commitment, shortened when it's long, or that it has none, as its own screen says, and what it
- * can do, Minting or Mutable, which an immutable NFT shows nothing for. With the token's images
- * on, it loads the art of the rows that show.
+ * commitment, shortened when it's long, or None in grey when it has none, as its own screen
+ * says, and what it can do, Minting or Mutable, which an immutable NFT shows nothing for. With
+ * the token's images on, it loads the art of the rows that show.
  */
 public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
 
@@ -54,6 +56,8 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
         final CheckBox check;
         final ImageView icon;
         final TextView commitment;
+        // The commitment's own color, which None's grey is undone to when the row is reused.
+        final ColorStateList commitmentColor;
         final TextView capability;
 
         Row(View v) {
@@ -61,6 +65,7 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
             check = v.findViewById(R.id.nftCheck);
             icon = v.findViewById(R.id.nftIcon);
             commitment = v.findViewById(R.id.nftCommitment);
+            commitmentColor = commitment.getTextColors();
             capability = v.findViewById(R.id.nftCapability);
         }
     }
@@ -238,12 +243,17 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
         TokenIcons.showNft(row.icon, category, nft.commitment, iconSize);
         loader.request(category, nft.commitment);
         String name = TokenLabels.nftName(category, nft.commitment);
+        row.commitment.setTextColor(row.commitmentColor);
+        row.commitment.setContentDescription(null);
         if (name != null) {
             row.commitment.setTypeface(Typeface.DEFAULT);
             row.commitment.setText(name);
         } else if (nft.commitment.isEmpty()) {
+            // None, in grey as it isn't a value, which TalkBack reads as no commitment.
             row.commitment.setTypeface(Typeface.DEFAULT);
-            row.commitment.setText(R.string.nft_no_commitment);
+            row.commitment.setText(R.string.nft_none);
+            row.commitment.setTextColor(ContextCompat.getColor(context, R.color.grey));
+            row.commitment.setContentDescription(context.getString(R.string.nft_no_commitment));
         } else {
             row.commitment.setTypeface(Typeface.MONOSPACE);
             row.commitment.setText(shortCommitment(nft.commitment));

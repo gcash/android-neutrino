@@ -276,6 +276,8 @@
     <string name="nft_label_mutable">Mutable</string>
     <string name="nft_label_minting">Minting</string>
     <string name="nft_commitment">Commitment</string>
+    <!-- An NFT's commitment when it has none, in grey, and what TalkBack reads for it. -->
+    <string name="nft_none">None</string>
     <string name="nft_no_commitment">No commitment</string>
     <string name="nft_token_id">Token ID</string>
     <!-- When an NFT came, which opens the transaction it came in. -->
