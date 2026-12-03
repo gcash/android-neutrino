@@ -24,17 +24,20 @@ final class AmountField {
     private final Context context;
     private final EditText input;
     private final TextView symbol;
+    private final TextView unit;
     private final View toggle;
     private final TextView conversion;
     private final boolean hasFiat;
     private final String fiatCurrency;
     private boolean showingFiat;
 
-    AmountField(Context context, EditText input, TextView symbol, View toggle, TextView conversion,
+    AmountField(Context context, EditText input, TextView symbol, TextView unit, View toggle,
+                TextView conversion,
                 Network network, String fiatCurrency, boolean showingFiat) {
         this.context = context;
         this.input = input;
         this.symbol = symbol;
+        this.unit = unit;
         this.toggle = toggle;
         this.conversion = conversion;
         this.hasFiat = network.hasFiat;
@@ -158,8 +161,10 @@ final class AmountField {
         }
     }
 
+    // showSymbol shows the fiat currency's symbol before the amount, or BCH after it.
     private void showSymbol() {
-        symbol.setText(showingFiat ? currency().getSymbol() : "₿");
+        symbol.setText(showingFiat ? currency().getSymbol() : "");
+        unit.setVisibility(showingFiat ? View.GONE : View.VISIBLE);
     }
 
     // showToggle dims the toggle while there is no rate to switch to the fiat currency with.

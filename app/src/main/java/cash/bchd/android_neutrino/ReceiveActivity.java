@@ -111,7 +111,8 @@ public class ReceiveActivity extends AppCompatActivity {
         }
 
         ImageView toggle = findViewById(R.id.receiveToggleImage);
-        amountField = new AmountField(this, receiveAmountInput, findViewById(R.id.receiveSymbolLabel), toggle,
+        amountField = new AmountField(this, receiveAmountInput, findViewById(R.id.receiveSymbolLabel),
+                findViewById(R.id.receiveUnitLabel), toggle,
                 findViewById(R.id.receiveConversionRate), network, fiatCurrency,
                 savedInstanceState == null || savedInstanceState.getBoolean(STATE_SHOWING_FIAT, true));
         toggle.setOnClickListener(v -> {

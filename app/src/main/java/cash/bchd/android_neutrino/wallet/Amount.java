@@ -54,10 +54,10 @@ public class Amount {
     }
 
     /**
-     * withSymbol writes the amount after the BCH symbol, with its sign first.
+     * withUnit writes the amount with its sign first and BCH after it.
      */
-    public String withSymbol() {
-        return (this.satoshis < 0 ? "-" : "") + "₿" + new Amount(Math.abs(this.satoshis));
+    public String withUnit() {
+        return (this.satoshis < 0 ? "-" : "") + new Amount(Math.abs(this.satoshis)) + " BCH";
     }
 
     /**

@@ -1,6 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Neutrino</string>
     <string name="bch_amount">%1$s BCH</string>
+    <!-- The unit after an amount entered in BCH. -->
+    <string name="bch_unit">BCH</string>
     <!-- On the send screen, the BCH the wallet can spend, as the token screens say it, and on
          both while the wallet is asked. -->
     <string name="available_bch_amount">Available: %1$s BCH</string>

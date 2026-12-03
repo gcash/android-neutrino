@@ -76,9 +76,9 @@ public class AmountTest {
     }
 
     @Test
-    public void theSignComesBeforeTheSymbol() {
-        assertEquals("₿0.5", new Amount(50000000L).withSymbol());
-        assertEquals("-₿0.5", new Amount(-50000000L).withSymbol());
-        assertEquals("₿0", new Amount(0L).withSymbol());
+    public void theSignComesFirstAndBchAfter() {
+        assertEquals("0.5 BCH", new Amount(50000000L).withUnit());
+        assertEquals("-0.5 BCH", new Amount(-50000000L).withUnit());
+        assertEquals("0 BCH", new Amount(0L).withUnit());
     }
 }

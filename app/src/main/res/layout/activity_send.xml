@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/sendLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -132,16 +133,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <RelativeLayout
-                    android:layout_width="match_parent"
+                <!-- The amount between the fiat currency's symbol and BCH, all on one baseline, the
+                     field narrowing for a long amount rather than pushing BCH off the screen or
+                     under the toggle, whose room the margins keep. Its weight with its own width
+                     only takes room away when the row is too wide; it never adds any. -->
+                <LinearLayout
+                    android:id="@+id/amountLine"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center">
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginStart="56dp"
+                    android:layout_marginEnd="56dp"
+                    android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/symbolLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
                         android:text=""
                         android:textColor="@color/neonPurple"
                         android:textSize="40sp" />
@@ -153,8 +161,9 @@
                         app:hintEnabled="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_toEndOf="@+id/symbolLabel"
-                        android:minWidth="50dp">
+                        android:layout_weight="1"
+                        android:minWidth="50dp"
+                        tools:ignore="InefficientWeight">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/amountInput"
@@ -170,7 +179,17 @@
 
                     </com.google.android.material.textfield.TextInputLayout>
 
-                </RelativeLayout>
+                    <!-- BCH, or on a token screen the token's unit, after the amount, smaller than it. -->
+                    <TextView
+                        android:id="@+id/unitLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/bch_unit"
+                        android:textColor="@color/neonPurple"
+                        android:textSize="24sp" />
+
+                </LinearLayout>
 
                 <ImageView
                     android:id="@+id/toggleImage"

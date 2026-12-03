@@ -139,7 +139,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         }
         // A token's row, which this one may be reused from, draws its icon unscaled.
         holder.arrowImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        String bch = new Amount(tx.getAmount()).withSymbol();
+        String bch = new Amount(tx.getAmount()).withUnit();
         holder.bchAmount.setText(bch);
 
         // Once confirmed, what it was worth.
@@ -204,7 +204,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
 
         // Once confirmed, the BCH the tokens carry above the floor, if any.
         long spendable = tx.getSpendableAmount();
-        String bch = Math.abs(spendable) >= TokenBalance.FLOOR ? new Amount(spendable).withSymbol() : null;
+        String bch = Math.abs(spendable) >= TokenBalance.FLOOR ? new Amount(spendable).withUnit() : null;
         TransactionRows.showStatus(holder.fiatAmount, TransactionRows.confirmations(tx, blockHeight), bch);
     }
 

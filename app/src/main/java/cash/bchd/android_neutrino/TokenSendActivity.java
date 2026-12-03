@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.TypedValue;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -229,14 +228,17 @@ public class TokenSendActivity extends AppCompatActivity {
             above.topMargin = ((ViewGroup.MarginLayoutParams) availableView.getLayoutParams()).bottomMargin;
             divider.setLayoutParams(above);
         }
-        // No fiat for a token, so no switch to it, nor a rate.
+        // No fiat for a token, so no switch to it, nor a rate, and no room kept for the switch.
         findViewById(R.id.toggleImage).setVisibility(View.GONE);
         findViewById(R.id.conversionRate).setVisibility(View.GONE);
-        TextView symbol = findViewById(R.id.symbolLabel);
-        symbol.setText(unit);
-        symbol.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-        symbol.setPaddingRelative(0, 0, (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8,
-                getResources().getDisplayMetrics()), 0);
+        View amountLine = findViewById(R.id.amountLine);
+        ViewGroup.MarginLayoutParams line = (ViewGroup.MarginLayoutParams) amountLine.getLayoutParams();
+        line.setMarginStart(0);
+        line.setMarginEnd(0);
+        amountLine.setLayoutParams(line);
+        // The token's unit after the amount, where the BCH screen has BCH.
+        TextView unitLabel = findViewById(R.id.unitLabel);
+        unitLabel.setText(unit);
 
         amountInput = findViewById(R.id.amountInput);
         amountError = findViewById(R.id.amountError);

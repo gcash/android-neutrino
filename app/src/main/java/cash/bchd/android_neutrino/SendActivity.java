@@ -141,7 +141,7 @@ public class SendActivity extends AppCompatActivity {
         amountError = findViewById(R.id.amountError);
         sendError = findViewById(R.id.sendError);
         ImageView toggle = findViewById(R.id.toggleImage);
-        amountField = new AmountField(this, inputAmount, findViewById(R.id.symbolLabel), toggle,
+        amountField = new AmountField(this, inputAmount, findViewById(R.id.symbolLabel), findViewById(R.id.unitLabel), toggle,
                 findViewById(R.id.conversionRate), network, fiatCurrency,
                 savedInstanceState == null || savedInstanceState.getBoolean(STATE_SHOWING_FIAT, true));
         toggle.setOnClickListener(v -> toggleBchFiat());
