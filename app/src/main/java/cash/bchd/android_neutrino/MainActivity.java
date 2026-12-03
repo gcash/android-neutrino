@@ -440,7 +440,8 @@ public class MainActivity extends CloseActivity {
         }
     }
 
-    // showStore shows the transactions of the store the wallet's were saved to.
+    // showStore shows the transactions of a store, the one the wallet's were saved to or the one
+    // read from the file.
     private void showStore(TransactionStore store) {
         txStore = store;
         // A transaction added at the top goes above the first row shown, so the list scrolls to
@@ -883,11 +884,9 @@ public class MainActivity extends CloseActivity {
                         || activity.settings.getNetwork() != network) {
                     return;
                 }
-                activity.txStore = store;
-                // Without the transactions of the tokens the user hid, which the store keeps.
-                activity.mAdapter.setNewData(TransactionList.withoutHidden(store.getData(),
-                        activity.settings.getHiddenTokens()));
-                activity.showBchPlease();
+                // As the wallet's transactions show, so that one a token's screen saved while it
+                // was in front, such as a send of the token, scrolls into view at the top.
+                activity.showStore(store);
             });
         });
     }
