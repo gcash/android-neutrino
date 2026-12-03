@@ -8,6 +8,7 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.StyleSpan;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -36,10 +37,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import cash.bchd.android_neutrino.wallet.Amount;
+import cash.bchd.android_neutrino.tokens.NftArt;
+import cash.bchd.android_neutrino.tokens.NftSheet;
+import cash.bchd.android_neutrino.tokens.NftThumbs;
 import cash.bchd.android_neutrino.tokens.TokenIcons;
 import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.wallet.Network;
 import cash.bchd.android_neutrino.wallet.TokenBalance;
+import cash.bchd.android_neutrino.wallet.TokenNft;
 import cash.bchd.android_neutrino.wallet.TokenSend;
 import cash.bchd.android_neutrino.wallet.TransactionData;
 import cash.bchd.android_neutrino.wallet.Wallet;
@@ -58,12 +63,21 @@ public class ConfirmationActivity extends AppCompatActivity {
     String memo;
     // What the payment takes from the wallet, the amount sent and the fee, which the list shows.
     private long spent;
+    // A send of NFTs: what loads the art of one, or of the row of several.
+    private NftArt nftArt;
+    private NftThumbs nftThumbs;
 
     // A send of a token: its category, the wallet's CreateTransactionResponse for it, whose
-    // transaction is the one signed and whose outputs are what shows, and what Max left of it.
+    // transaction is the one signed and whose outputs are what shows, and what a sweep left of
+    // it: the fungible amount Max left, or how many of the NFTs picked didn't fit.
     static final String EXTRA_TOKEN_CATEGORY = "tokenCategory";
     static final String EXTRA_TOKEN_TRANSACTION = "tokenTransaction";
     static final String EXTRA_TOKEN_LEFT = "tokenLeft";
+    // What the send was asked to do, which the transaction is checked against again: whether it
+    // sends NFTs, and of those, the ones picked, as TokenSend.picks writes them, or none for any
+    // of the token's.
+    static final String EXTRA_TOKEN_NFTS = "tokenNfts";
+    static final String EXTRA_TOKEN_PICKED = "tokenPicked";
     // Saves a payment that was sent, off the main thread.
     private static final ExecutorService STORE_WRITER = Executors.newSingleThreadExecutor();
     SlideToConfirmView swipeButton;
@@ -126,6 +140,17 @@ public class ConfirmationActivity extends AppCompatActivity {
     String paymentURL;
     String refundAddress;
     long refundAmount;
+
+    @Override
+    protected void onDestroy() {
+        if (nftArt != null) {
+            nftArt.stop();
+        }
+        if (nftThumbs != null) {
+            nftThumbs.stop();
+        }
+        super.onDestroy();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -275,6 +300,8 @@ public class ConfirmationActivity extends AppCompatActivity {
         try {
             tx = Api.CreateTransactionResponse.parseFrom(intent.getByteArrayExtra(EXTRA_TOKEN_TRANSACTION));
             send = TokenSend.of(category, paymentAddr, tx.getOutputsList(), tx.getFee());
+            send.expect(intent.getBooleanExtra(EXTRA_TOKEN_NFTS, false),
+                    TokenSend.fromPicks(intent.getStringArrayListExtra(EXTRA_TOKEN_PICKED)));
         } catch (Exception e) {
             e.printStackTrace();
             swipeButton.setEnabled(false);
@@ -290,12 +317,37 @@ public class ConfirmationActivity extends AppCompatActivity {
         inputVals = new ArrayList<>(tx.getInputValuesList());
         spent = send.total();
 
+        // The token's icon and the amount sent; or one NFT's art, large, and what it's called; or
+        // a row of the NFTs' art, which a tap lists in full, and how many.
+        findViewById(R.id.confirmArt).setVisibility(View.VISIBLE);
         ImageView icon = findViewById(R.id.confirmTokenIcon);
-        TokenIcons.showIcon(icon, category, getResources().getDimensionPixelSize(R.dimen.token_screen_icon));
-        icon.setVisibility(View.VISIBLE);
-
         TextView amount = findViewById(R.id.confirmBchAmount);
-        amount.setText(tokenAmount(category, send.fungibleSent));
+        if (!send.sendsNfts()) {
+            TokenIcons.showIcon(icon, category, getResources().getDimensionPixelSize(R.dimen.token_screen_icon));
+            icon.setVisibility(View.VISIBLE);
+            amount.setText(tokenAmount(category, send.fungibleSent));
+        } else if (send.nftsSent.size() == 1) {
+            String commitment = send.nftsSent.get(0).commitment;
+            int size = getResources().getDimensionPixelSize(R.dimen.nft_send_art);
+            icon.getLayoutParams().width = size;
+            icon.getLayoutParams().height = size;
+            TokenIcons.showNft(icon, category, commitment, size);
+            nftArt = new NftArt(this, (loadedCategory, loaded) -> TokenIcons.showNft(icon, category, commitment, size));
+            nftArt.request(category, commitment);
+            icon.setVisibility(View.VISIBLE);
+            amount.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+            amount.setMaxLines(2);
+            amount.setEllipsize(TextUtils.TruncateAt.END);
+            amount.setText(TokenTexts.nftTitle(this, category, commitment));
+        } else {
+            List<TokenNft> rows = send.nftRows();
+            LinearLayout row = findViewById(R.id.confirmNftThumbs);
+            nftThumbs = new NftThumbs(row, category, ContextCompat.getColor(this, android.R.color.white));
+            nftThumbs.show(rows);
+            row.setVisibility(View.VISIBLE);
+            row.setOnClickListener(v -> NftSheet.show(this, category, rows));
+            amount.setText(getResources().getQuantityString(R.plurals.token_nfts, rows.size(), rows.size()));
+        }
 
         // The token's name, up to two lines, and on a line of its own under it, how far to trust
         // it and its short ID, which a long name never cuts off. The ID shows once: a token
@@ -313,7 +365,7 @@ public class ConfirmationActivity extends AppCompatActivity {
         }
         TextView badge = findViewById(R.id.confirmTokenBadge);
         int trust = TokenLabels.badge(category);
-        boolean idShown = TokenLabels.unit(category).equals(shortId);
+        boolean idShown = !send.sendsNfts() && TokenLabels.unit(category).equals(shortId);
         if (trust == 0) {
             badge.setText(shortId);
             badge.setVisibility(idShown ? View.GONE : View.VISIBLE);
@@ -322,10 +374,24 @@ public class ConfirmationActivity extends AppCompatActivity {
             badge.setVisibility(View.VISIBLE);
         }
 
+        // What NFTs with a capability can do, as sending them gives that away.
+        List<TokenNft.Capability> capabilities = new ArrayList<>();
+        for (TokenSend.Sent nft : send.nftsSent) {
+            capabilities.add(nft.capability);
+        }
+        String said = TokenTexts.capabilities(this, capabilities);
+        if (said != null) {
+            TextView capabilityLines = findViewById(R.id.confirmCapabilities);
+            capabilityLines.setText(said);
+            capabilityLines.setVisibility(View.VISIBLE);
+        }
+
         long left = intent.getLongExtra(EXTRA_TOKEN_LEFT, 0);
         if (left > 0) {
             TextView note = findViewById(R.id.sweepLeftNote);
-            note.setText(getString(R.string.token_will_remain, tokenAmount(category, left)));
+            note.setText(getString(R.string.token_will_remain, send.sendsNfts()
+                    ? getResources().getQuantityString(R.plurals.token_nfts, (int) left, (int) left)
+                    : tokenAmount(category, left)));
             note.setVisibility(View.VISIBLE);
         }
 

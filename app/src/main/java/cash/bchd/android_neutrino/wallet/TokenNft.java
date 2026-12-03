@@ -44,6 +44,14 @@ public final class TokenNft {
     }
 
     /**
+     * outpoint returns the output that holds the NFT, as txid:index, which tells it apart from
+     * others with the same commitment.
+     */
+    public String outpoint() {
+        return txid + ":" + index;
+    }
+
+    /**
      * satoshisAboveFloor returns the BCH, in satoshis, that its output carries above the floor.
      */
     public long satoshisAboveFloor() {

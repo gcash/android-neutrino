@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One of the NFTs the wallet holds: a header like a token's screen, with its token's identicon,
-     what it can do and the BCH that it carries above the floor, and below, its commitment, its
-     token ID and when it came. -->
+     what it can do, the BCH that it carries above the floor and Send, and below, its commitment,
+     its token ID and when it came. -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nftLayout"
@@ -109,6 +109,23 @@
                 android:textColor="@color/liteGrey"
                 android:textSize="16sp"
                 android:visibility="gone" />
+
+            <!-- Send, at the foot of the header, as on a token's page: this NFT, while the wallet
+                 holds it. -->
+            <FrameLayout
+                style="@style/Column"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/nftSend"
+                    style="@style/PrimaryButton"
+                    android:layout_marginStart="25dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="25dp"
+                    android:text="@string/send"
+                    android:visibility="gone" />
+
+            </FrameLayout>
 
         </LinearLayout>
 

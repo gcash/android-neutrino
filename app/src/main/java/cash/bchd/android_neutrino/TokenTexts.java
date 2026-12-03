@@ -11,6 +11,7 @@ import java.util.List;
 import cash.bchd.android_neutrino.tokens.NftAdapter;
 import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.wallet.TokenChange;
+import cash.bchd.android_neutrino.wallet.TokenNft;
 
 /**
  * TokenTexts says how a transaction changed one of the wallet's tokens, as the rows of the
@@ -84,6 +85,34 @@ final class TokenTexts {
         }
         return commitment.isEmpty() ? ctx.getString(R.string.nft_untitled)
                 : ctx.getString(R.string.nft_with_commitment, NftAdapter.shortCommitment(commitment));
+    }
+
+    /**
+     * capabilities names the capabilities of the NFTs of a send that have one, as their rows do:
+     * Mutable or Minting for one NFT, how many of each for several, as "2 Mutable, 1 Minting", or
+     * null for NFTs with none.
+     */
+    static String capabilities(Context ctx, List<TokenNft.Capability> sent) {
+        int minting = 0;
+        int mutable = 0;
+        for (TokenNft.Capability capability : sent) {
+            if (capability == TokenNft.Capability.MINTING) {
+                minting++;
+            } else if (capability == TokenNft.Capability.MUTABLE) {
+                mutable++;
+            }
+        }
+        String mutableLabel = ctx.getString(R.string.nft_label_mutable);
+        String mintingLabel = ctx.getString(R.string.nft_label_minting);
+        if (sent.size() == 1) {
+            return minting == 1 ? mintingLabel : mutable == 1 ? mutableLabel : null;
+        }
+        String mutables = mutable > 0 ? ctx.getString(R.string.nfts_capability_count, mutable, mutableLabel) : null;
+        String mintings = minting > 0 ? ctx.getString(R.string.nfts_capability_count, minting, mintingLabel) : null;
+        if (mutables != null && mintings != null) {
+            return ctx.getString(R.string.nfts_capability_counts, mutables, mintings);
+        }
+        return mutables != null ? mutables : mintings;
     }
 
     /**

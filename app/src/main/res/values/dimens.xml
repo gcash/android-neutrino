@@ -13,6 +13,10 @@
     <dimen name="list_row">72dp</dimen>
     <dimen name="token_row_icon">40dp</dimen>
     <dimen name="token_screen_icon">64dp</dimen>
+    <!-- The art of NFTs being sent, in a row, and of one NFT alone, on the confirmation. -->
+    <dimen name="nft_thumb">40dp</dimen>
+    <dimen name="nft_thumb_gap">6dp</dimen>
+    <dimen name="nft_send_art">96dp</dimen>
     <dimen name="nft_screen_icon">128dp</dimen>
     <!-- The widest the popup of a transaction's details gets, and the room it leaves. -->
     <dimen name="tx_details_width">370dp</dimen>

@@ -55,6 +55,10 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
         }
     }
 
+    /**
+     * NftAdapter lists category's NFTs, telling onClick of a row tapped, or, with no onClick, as
+     * rows only to see.
+     */
     public NftAdapter(Context context, String category, OnClick onClick) {
         this.category = category;
         this.context = context;
@@ -221,7 +225,13 @@ public final class NftAdapter extends RecyclerView.Adapter<NftAdapter.Row> {
             default:
                 row.capability.setText(null);
         }
-        row.itemView.setOnClickListener(v -> onClick.onClick(nft));
+        // A list only to see, as a send's, has rows that do nothing when tapped.
+        if (onClick != null) {
+            row.itemView.setOnClickListener(v -> onClick.onClick(nft));
+        } else {
+            row.itemView.setOnClickListener(null);
+            row.itemView.setClickable(false);
+        }
     }
 
     @Override

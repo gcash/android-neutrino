@@ -68,6 +68,84 @@ public final class TokenSend {
     }
 
     /**
+     * nftRows returns the NFTs sent as rows of the collection's list show them, by commitment and
+     * capability, each told apart by its place in the transaction, as the outputs aren't the
+     * wallet's yet.
+     */
+    public List<TokenNft> nftRows() {
+        List<TokenNft> rows = new ArrayList<>(nftsSent.size());
+        for (int i = 0; i < nftsSent.size(); i++) {
+            Sent nft = nftsSent.get(i);
+            rows.add(new TokenNft(nft.capability, nft.commitment, "", i, 0));
+        }
+        return rows;
+    }
+
+    /**
+     * expect throws unless the send is the kind asked for: NFTs, each one of picked, unless picked
+     * is null for any of the token's, or else a fungible amount.
+     */
+    public void expect(boolean nfts, List<TokenNft> picked) throws UnexpectedTransaction {
+        if (sendsNfts() != nfts) {
+            throw new UnexpectedTransaction(nfts ? "a fungible amount, not NFTs" : "NFTs, not a fungible amount");
+        }
+        if (nfts && picked != null && !sendsOnly(picked)) {
+            throw new UnexpectedTransaction("an NFT that wasn't picked");
+        }
+    }
+
+    /**
+     * picks writes NFTs picked for a send as an intent carries them, by capability and commitment,
+     * which is what sendsOnly compares, for the confirmation screen to check the send against.
+     */
+    public static ArrayList<String> picks(List<TokenNft> picked) {
+        ArrayList<String> out = new ArrayList<>(picked.size());
+        for (TokenNft nft : picked) {
+            out.add(nft.capability.name() + ":" + nft.commitment);
+        }
+        return out;
+    }
+
+    /**
+     * fromPicks reads what picks wrote, or returns null for null, any of the token's NFTs.
+     */
+    public static List<TokenNft> fromPicks(List<String> picks) {
+        if (picks == null) {
+            return null;
+        }
+        List<TokenNft> out = new ArrayList<>(picks.size());
+        for (String pick : picks) {
+            int colon = pick.indexOf(':');
+            out.add(new TokenNft(TokenNft.Capability.valueOf(pick.substring(0, colon)),
+                    pick.substring(colon + 1), "", 0, 0));
+        }
+        return out;
+    }
+
+    /**
+     * sendsOnly returns whether every NFT sent is one of those picked, each at most once, by its
+     * commitment and capability, as a send of picked NFTs must send no other.
+     */
+    public boolean sendsOnly(List<TokenNft> picked) {
+        List<TokenNft> left = new ArrayList<>(picked);
+        for (Sent nft : nftsSent) {
+            boolean found = false;
+            for (int i = 0; i < left.size(); i++) {
+                TokenNft candidate = left.get(i);
+                if (candidate.commitment.equals(nft.commitment) && candidate.capability == nft.capability) {
+                    left.remove(i);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * of reads the outputs of a transaction that sends category to recipient, with fee, or throws
      * if it does more or other than that.
      */

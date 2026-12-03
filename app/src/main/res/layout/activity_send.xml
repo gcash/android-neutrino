@@ -64,7 +64,71 @@
                 android:layout_marginBottom="10dp"
                 android:background="?android:attr/listDivider" />
 
+            <!-- A send of NFTs, in place of the amount: how many, of which token, their art,
+                 which a tap lists in full, the name of one alone, and the capabilities of
+                 those with one. -->
+            <LinearLayout
+                android:id="@+id/nftSend"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="25dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="25dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/nftSending"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="@color/neonPurple"
+                    android:textSize="20sp" />
+
+                <LinearLayout
+                    android:id="@+id/nftThumbs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:contentDescription="@string/nfts_see_all"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:padding="4dp" />
+
+                <!-- One NFT alone: what it's called, under its art. -->
+                <TextView
+                    android:id="@+id/nftTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="@color/neonPurple"
+                    android:textSize="16sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/nftCapabilities"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:textColor="@color/grey"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
             <FrameLayout
+                android:id="@+id/amountRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 

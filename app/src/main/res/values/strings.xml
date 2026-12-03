@@ -78,6 +78,23 @@
     <string name="bch_sent_with_tokens">BCH SENT WITH TOKENS</string>
     <string name="tokens_travel_with_bch">Tokens travel with a little BCH.</string>
     <string name="total_bch">TOTAL BCH</string>
+    <!-- Sending NFTs: how many, and of which token, above their art. -->
+    <plurals name="sending_nfts">
+        <item quantity="one">Sending %1$d NFT of %2$s</item>
+        <item quantity="other">Sending %1$d NFTs of %2$s</item>
+    </plurals>
+    <!-- How many more NFTs than the art in a row shows. -->
+    <string name="nfts_more">+%1$d</string>
+    <string name="nfts_open">›</string>
+    <string name="nfts_see_all">See all of the NFTs being sent</string>
+    <plurals name="nfts_being_sent">
+        <item quantity="one">%d NFT being sent</item>
+        <item quantity="other">%d NFTs being sent</item>
+    </plurals>
+    <!-- How many of the NFTs of a send have a capability, as "2 Mutable", and both kinds. -->
+    <string name="nfts_capability_count">%1$d %2$s</string>
+    <string name="nfts_capability_counts">%1$s, %2$s</string>
+    <string name="nfts_gone">The wallet no longer holds these NFTs.</string>
     <string name="pay_to">PAY TO</string>
     <string name="payment_address">PAYMENT ADDRESS</string>
     <string name="network_fee">NETWORK FEE</string>
@@ -264,7 +281,7 @@
     <string name="nft_untitled">NFT with no commitment</string>
     <string name="nft_with_commitment">NFT %1$s</string>
     <string name="token_sent">Sent</string>
-    <string name="send_all_leaves_tokens">Send All sends the BCH you can spend. The wallet\'s CashTokens stay here, with the %1$s BCH they carry, as this app can\'t send tokens yet. Keep this wallet\'s recovery phrase to keep them.</string>
+    <string name="send_all_leaves_tokens">Send All sends the BCH you can spend. The wallet\'s CashTokens stay here, with the %1$s BCH they carry. Send them from their own screens, under Tokens.</string>
     <string name="restore_loses_tokens">This wallet also holds CashTokens, with %1$s BCH. They\'re lost too unless you have this wallet\'s recovery phrase.</string>
     <string name="wallet_birthday_note_test_network">The wallet looks for its coins in the blocks from this date on. Earlier dates take longer to scan.</string>
     <string name="menu">Menu</string>

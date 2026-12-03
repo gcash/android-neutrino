@@ -47,8 +47,8 @@ import cash.bchd.android_neutrino.wallet.Wallet;
  * NftActivity shows one of the NFTs the wallet holds, under a header like a token's screen: its
  * own art, or else its token's icon, what it can do, explained when it can do more than be held, and the BCH that
  * its output carries above the floor. Below are its commitment and token ID, which a tap copies,
- * and the transaction it came in, which a tap opens. Its menu copies the token ID, and hides the
- * NFT's whole token from the main screen.
+ * and the transaction it came in, which a tap opens. Send, at the foot of the header, sends it. Its
+ * menu copies the token ID, and hides the NFT's whole token from the main screen.
  */
 public class NftActivity extends AppCompatActivity {
 
@@ -65,6 +65,8 @@ public class NftActivity extends AppCompatActivity {
     private PopupWindow detailsPopup;
     // The NFT's commitment, once it's known.
     private String commitment;
+    // The NFT as the wallet holds it, which Send sends, or null once it's gone.
+    private TokenNft held;
     private NftArt art;
     // How many more times to look for what a fetch brought.
     private int refreshesLeft;
@@ -124,6 +126,12 @@ public class NftActivity extends AppCompatActivity {
             actionBar.setDisplayShowTitleEnabled(false);
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
+
+        findViewById(R.id.nftSend).setOnClickListener(v -> {
+            if (held != null) {
+                TokenSendActivity.openNfts(this, category, Collections.singletonList(held), settings.getFeePerByte());
+            }
+        });
 
         showIcon();
         TokenActivity.showTokenId(this, findViewById(R.id.nftTokenId), layout, category);
@@ -332,6 +340,9 @@ public class NftActivity extends AppCompatActivity {
     private void showNft(List<TokenBalance> tokens) {
         TokenBalance token = TokenBalance.find(tokens, category);
         TokenNft nft = token != null ? token.findNft(txid, index) : null;
+        // Send, for the NFT the wallet holds, and none once it's gone.
+        held = nft;
+        findViewById(R.id.nftSend).setVisibility(nft == null ? View.GONE : View.VISIBLE);
         if (nft == null) {
             return;
         }

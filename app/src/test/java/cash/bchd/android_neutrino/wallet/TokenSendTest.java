@@ -76,6 +76,56 @@ public class TokenSendTest {
         assertEquals(2149, send.bchSent);
     }
 
+    @Test
+    public void tellsWhatTheNftsSentAre() throws Exception {
+        List<Api.CreatedOutput> outputs = Arrays.asList(
+                out(TO, 1000, nft(CATEGORY, "01", Api.TokenData.Capability.MINTING, 0), false),
+                out(TO, 1000, nft(CATEGORY, "02", Api.TokenData.Capability.NONE, 0), false),
+                out(TO, 1000, nft(CATEGORY, "02", Api.TokenData.Capability.NONE, 0), false),
+                out(TO, 1000, nft(CATEGORY, "03", Api.TokenData.Capability.MUTABLE, 0), false));
+        TokenSend send = TokenSend.of(CATEGORY, TO, outputs, 900);
+        List<TokenNft> rows = send.nftRows();
+        assertEquals(4, rows.size());
+        assertEquals("03", rows.get(3).commitment);
+        assertEquals(TokenNft.Capability.MUTABLE, rows.get(3).capability);
+        // Told apart, as two have the same commitment.
+        assertTrue(rows.get(1).index != rows.get(2).index);
+
+        TokenNft minting = new TokenNft(TokenNft.Capability.MINTING, "01", "aa", 0, 1000);
+        TokenNft two = new TokenNft(TokenNft.Capability.NONE, "02", "aa", 1, 1000);
+        TokenNft twoAgain = new TokenNft(TokenNft.Capability.NONE, "02", "bb", 0, 1000);
+        TokenNft mutable = new TokenNft(TokenNft.Capability.MUTABLE, "03", "aa", 2, 1000);
+        assertTrue(send.sendsOnly(Arrays.asList(minting, two, twoAgain, mutable)));
+        assertTrue(send.sendsOnly(Arrays.asList(mutable, twoAgain, two, minting,
+                new TokenNft(TokenNft.Capability.NONE, "04", "cc", 0, 1000))));
+        // One of a commitment picked can't cover two sent.
+        assertFalse(send.sendsOnly(Arrays.asList(minting, two, mutable)));
+        // The same commitment with another capability isn't the NFT picked.
+        assertFalse(send.sendsOnly(Arrays.asList(minting, two, twoAgain,
+                new TokenNft(TokenNft.Capability.NONE, "03", "aa", 2, 1000))));
+
+        send.expect(true, Arrays.asList(minting, two, twoAgain, mutable));
+        // As the confirmation screen has the picks, through an intent.
+        send.expect(true, TokenSend.fromPicks(TokenSend.picks(Arrays.asList(minting, two, twoAgain, mutable))));
+        expectRefused(send, true, TokenSend.fromPicks(TokenSend.picks(Arrays.asList(minting, two, mutable))));
+        assertNull(TokenSend.fromPicks(null));
+        send.expect(true, null);
+        expectRefused(send, true, Arrays.asList(minting, two, mutable));
+        expectRefused(send, false, null);
+        TokenSend fungible = TokenSend.of(CATEGORY, TO, Arrays.asList(
+                out(TO, 1000, fungible(CATEGORY, 5), false)), 400);
+        fungible.expect(false, null);
+        expectRefused(fungible, true, null);
+    }
+
+    private static void expectRefused(TokenSend send, boolean nfts, List<TokenNft> picked) {
+        try {
+            send.expect(nfts, picked);
+            fail("expected " + (nfts ? "NFTs" : "a fungible amount") + " of " + picked);
+        } catch (TokenSend.UnexpectedTransaction expected) {
+        }
+    }
+
     private static void refused(String why, List<Api.CreatedOutput> outputs) {
         try {
             TokenSend.of(CATEGORY, TO, outputs, 500);

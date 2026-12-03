@@ -8,6 +8,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -31,17 +32,24 @@ import com.google.common.util.concurrent.ListeningExecutorService;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import cash.bchd.android_neutrino.tokens.NftSheet;
+import cash.bchd.android_neutrino.tokens.NftThumbs;
 import cash.bchd.android_neutrino.tokens.TokenLabels;
 import cash.bchd.android_neutrino.wallet.Amount;
 import cash.bchd.android_neutrino.wallet.Network;
 import cash.bchd.android_neutrino.wallet.TokenAmounts;
 import cash.bchd.android_neutrino.wallet.TokenBalance;
+import cash.bchd.android_neutrino.wallet.TokenNft;
 import cash.bchd.android_neutrino.wallet.TokenSend;
 import cash.bchd.android_neutrino.wallet.Wallet;
 import io.grpc.Status;
@@ -50,13 +58,16 @@ import walletrpc.Api;
 /**
  * TokenSendActivity is the send screen in its token mode, which a token's page opens: the BCH send
  * screen's address, scanner and memo, with an amount in the token's decimals and its symbol, or
- * short ID, for a unit, no fiat, and Max in place of Send All. It builds the transaction with the
+ * short ID, for a unit, no fiat, and Max in place of Send All. For NFTs, which an NFT's page or a
+ * collection's opens, the amount is how many and their art. It builds the transaction with the
  * wallet and opens the confirmation screen, which shows what the transaction does and signs it.
  */
 public class TokenSendActivity extends AppCompatActivity {
 
     static final String EXTRA_CATEGORY = "category";
     static final String EXTRA_FEE_PER_BYTE = "feePerByte";
+    // A send of NFTs: the outputs that hold those picked, as txid:index, never none.
+    static final String EXTRA_NFTS = "nfts";
 
     // The confirmation screen, which closes this screen too once the payment is sent.
     private final ActivityResultLauncher<Intent> confirmationScreen =
@@ -88,6 +99,13 @@ public class TokenSendActivity extends AppCompatActivity {
     private Long available;
     private boolean max;
     private boolean preparing;
+    // A send of NFTs: those picked, by their outputs, those the wallet holds of them, or null
+    // until it says, and of those, the ones that fit in one transaction, which the screen shows.
+    private boolean nftMode;
+    private List<String> picked;
+    private List<TokenNft> sending;
+    private List<TokenNft> fitting;
+    private NftThumbs thumbs;
 
     private View sendLayout;
     private TextView availableView;
@@ -111,6 +129,44 @@ public class TokenSendActivity extends AppCompatActivity {
         context.startActivity(intent);
     }
 
+    /**
+     * openNfts opens the screen to send NFTs of category: those of nfts, in their order, which
+     * must name at least one, as no list ever stands for all of them.
+     */
+    static void openNfts(Context context, String category, List<TokenNft> nfts, int feePerByte) {
+        if (nfts.isEmpty()) {
+            throw new IllegalArgumentException("no NFTs to send");
+        }
+        ArrayList<String> outputs = new ArrayList<>();
+        for (TokenNft nft : nfts) {
+            outputs.add(nft.outpoint());
+        }
+        Intent intent = new Intent(context, TokenSendActivity.class);
+        intent.putExtra(EXTRA_CATEGORY, category);
+        intent.putExtra(EXTRA_FEE_PER_BYTE, feePerByte);
+        intent.putStringArrayListExtra(EXTRA_NFTS, outputs);
+        context.startActivity(intent);
+    }
+
+    /**
+     * pick returns the NFTs of held that the outputs name, in the outputs' order, each once.
+     * Those the wallet no longer holds are left out, so none named returns none.
+     */
+    static List<TokenNft> pick(List<TokenNft> held, List<String> outputs) {
+        Map<String, TokenNft> byOutput = new HashMap<>();
+        for (TokenNft nft : held) {
+            byOutput.put(nft.outpoint(), nft);
+        }
+        List<TokenNft> found = new ArrayList<>();
+        for (String output : outputs) {
+            TokenNft nft = byOutput.remove(output);
+            if (nft != null) {
+                found.add(nft);
+            }
+        }
+        return found;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -120,6 +176,8 @@ public class TokenSendActivity extends AppCompatActivity {
         Intent intent = getIntent();
         category = intent.getStringExtra(EXTRA_CATEGORY);
         satPerByte = intent.getIntExtra(EXTRA_FEE_PER_BYTE, 1);
+        picked = intent.getStringArrayListExtra(EXTRA_NFTS);
+        nftMode = picked != null;
         decimals = TokenLabels.decimals(category);
         unit = TokenLabels.unit(category);
 
@@ -139,6 +197,15 @@ public class TokenSendActivity extends AppCompatActivity {
         sendLayout = findViewById(R.id.sendLayout);
         availableView = findViewById(R.id.sendBalance);
         availableView.setText(R.string.token_available_loading);
+        // NFTs say how many are being sent instead.
+        availableView.setVisibility(nftMode ? View.GONE : View.VISIBLE);
+        if (nftMode) {
+            // The line keeps the space below the badge that Available gave it.
+            View divider = findViewById(R.id.divider);
+            ViewGroup.MarginLayoutParams above = (ViewGroup.MarginLayoutParams) divider.getLayoutParams();
+            above.topMargin = ((ViewGroup.MarginLayoutParams) availableView.getLayoutParams()).bottomMargin;
+            divider.setLayoutParams(above);
+        }
         // No fiat for a token, so no switch to it, nor a rate.
         findViewById(R.id.toggleImage).setVisibility(View.GONE);
         findViewById(R.id.conversionRate).setVisibility(View.GONE);
@@ -165,7 +232,21 @@ public class TokenSendActivity extends AppCompatActivity {
         note = findViewById(R.id.sendNote);
         error = findViewById(R.id.sendError);
 
+        if (nftMode) {
+            // How many NFTs and their art, in place of the amount and Max.
+            findViewById(R.id.amountRow).setVisibility(View.GONE);
+            findViewById(R.id.nftSend).setVisibility(View.VISIBLE);
+            thumbs = new NftThumbs(findViewById(R.id.nftThumbs), category,
+                    ContextCompat.getColor(this, R.color.neonPurple));
+            findViewById(R.id.nftThumbs).setOnClickListener(v -> {
+                if (fitting != null && !fitting.isEmpty()) {
+                    NftSheet.show(this, category, fitting);
+                }
+            });
+        }
+
         maxButton = findViewById(R.id.sendAllBtn);
+        maxButton.setVisibility(nftMode ? View.GONE : View.VISIBLE);
         maxButton.setTextOn(getString(R.string.token_max));
         maxButton.setTextOff(getString(R.string.token_max));
         maxButton.setText(R.string.token_max);
@@ -218,7 +299,8 @@ public class TokenSendActivity extends AppCompatActivity {
         checkAddress(true);
     }
 
-    // askAvailable asks the wallet what it can send of the token, and shows it.
+    // askAvailable asks the wallet what it can send of the token, and shows it: its fungible
+    // amount, or the NFTs picked that it holds.
     private void askAvailable() {
         ListenableFuture<TokenBalance> request = Futures.transformAsync(Wallet.whenRunning(),
                 wallet -> walletCalls.submit(() -> {
@@ -231,11 +313,14 @@ public class TokenSendActivity extends AppCompatActivity {
                 if (isDestroyed()) {
                     return;
                 }
-                long amount = held.amount;
-                available = amount;
-                availableView.setText(getString(R.string.token_available, formatted(amount)));
-                if (max) {
-                    showAmount(amount);
+                if (nftMode) {
+                    showNfts(held);
+                } else {
+                    available = held.amount;
+                    availableView.setText(getString(R.string.token_available, formatted(held.amount)));
+                    if (max) {
+                        showAmount(held.amount);
+                    }
                 }
                 updateSendable();
             }
@@ -255,25 +340,86 @@ public class TokenSendActivity extends AppCompatActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
+    // showNfts shows the NFTs being sent, those picked that the wallet holds, or that it holds
+    // none of them any more.
+    private void showNfts(TokenBalance held) {
+        sending = pick(held.collection, picked);
+        available = (long) sending.size();
+        if (sending.isEmpty()) {
+            fitting = sending;
+            TextView what = findViewById(R.id.nftSending);
+            what.setText(R.string.nfts_gone);
+            // Nothing is left to send, so nothing is left to fill in.
+            address.setEnabled(false);
+            memo.setEnabled(false);
+            findViewById(R.id.nftThumbs).setVisibility(View.GONE);
+            findViewById(R.id.nftTitle).setVisibility(View.GONE);
+            findViewById(R.id.nftCapabilities).setVisibility(View.GONE);
+            return;
+        }
+        showFitting(sending);
+        // An address entered meanwhile is checked again, for how many fit.
+        if (!text(address).isEmpty()) {
+            checkAddress(false);
+        }
+    }
+
+    // showFitting shows the NFTs that one transaction sends: how many, of which token, their art,
+    // the name of one alone, and what those with a capability are.
+    private void showFitting(List<TokenNft> nfts) {
+        fitting = nfts;
+        TextView what = findViewById(R.id.nftSending);
+        what.setText(getResources().getQuantityString(R.plurals.sending_nfts, nfts.size(), nfts.size(),
+                TokenLabels.title(category)));
+        thumbs.show(nfts);
+        TextView title = findViewById(R.id.nftTitle);
+        if (nfts.size() == 1) {
+            title.setText(TokenTexts.nftTitle(this, category, nfts.get(0).commitment));
+            title.setVisibility(View.VISIBLE);
+        } else {
+            title.setVisibility(View.GONE);
+        }
+        List<TokenNft.Capability> capabilities = new ArrayList<>();
+        for (TokenNft nft : nfts) {
+            capabilities.add(nft.capability);
+        }
+        String said = TokenTexts.capabilities(this, capabilities);
+        TextView capabilityLines = findViewById(R.id.nftCapabilities);
+        capabilityLines.setText(said);
+        capabilityLines.setVisibility(said == null ? View.GONE : View.VISIBLE);
+    }
+
     // askMax has the wallet work out, for the address entered, how much of the token one
-    // transaction can send, which Max fills in, with a note of what it leaves. The wallet refuses
-    // an address that can't take tokens, which leaves the amount as it is.
+    // transaction can send, which Max fills in, with a note of what it leaves, or how many of the
+    // NFTs, with a note of how many would remain. The wallet refuses an address that can't take
+    // tokens, which leaves the screen as it is.
     private void askMax() {
         Wallet wallet = Wallet.getInstance();
         String to = text(address);
-        if (wallet == null || to.isEmpty()) {
+        if (wallet == null || to.isEmpty() || (nftMode && (sending == null || sending.isEmpty()))) {
             return;
         }
+        List<TokenNft> nfts = nftMode ? sending : null;
         ListenableFuture<Api.SweepTokensResponse> request = walletCalls.submit(
-                () -> wallet.sweepFungible(to, category, satPerByte));
+                () -> nfts != null ? wallet.sweepNfts(to, category, nfts, satPerByte)
+                        : wallet.sweepFungible(to, category, satPerByte));
         Futures.addCallback(request, new FutureCallback<Api.SweepTokensResponse>() {
             @Override
             public void onSuccess(Api.SweepTokensResponse sweep) {
-                if (!max || isDestroyed() || !to.equals(text(address))) {
+                if (isDestroyed() || !to.equals(text(address))) {
                     return;
                 }
-                showAmount(sweep.getSentFungible());
-                showLeft(sweep.getLeftFungible());
+                if (nftMode) {
+                    // The sweep sends the NFTs in their order, as many as fit.
+                    int sent = sweep.getSentNfts();
+                    if (sending != null && sent > 0 && sent <= sending.size()) {
+                        showFitting(sending.subList(0, sent));
+                    }
+                    showLeftNfts(sweep.getLeftNfts());
+                } else if (max) {
+                    showAmount(sweep.getSentFungible());
+                    showLeft(sweep.getLeftFungible());
+                }
             }
 
             @Override
@@ -286,7 +432,8 @@ public class TokenSendActivity extends AppCompatActivity {
     // updateSendable has Send wait for what's available and for a send being built, which its
     // spinner shows.
     private void updateSendable() {
-        sendButton.setEnabled(available != null && !preparing && error.getVisibility() != View.VISIBLE);
+        sendButton.setEnabled(available != null && available > 0 && !preparing
+                && error.getVisibility() != View.VISIBLE);
         sendProgress.setVisibility(preparing ? View.VISIBLE : View.GONE);
         maxButton.setEnabled(available != null && !preparing);
     }
@@ -302,7 +449,7 @@ public class TokenSendActivity extends AppCompatActivity {
             Snackbar.make(sendLayout, R.string.wallet_is_not_loaded_yet, Snackbar.LENGTH_LONG).show();
             return;
         }
-        Long amount = max ? available : TokenAmounts.parse(text(amountInput), decimals);
+        Long amount = max || nftMode ? available : TokenAmounts.parse(text(amountInput), decimals);
         if (amount == null || amount == 0) {
             showAmountError(R.string.invalid_amount);
             return;
@@ -314,7 +461,11 @@ public class TokenSendActivity extends AppCompatActivity {
 
         String to = text(address);
         String memoText = text(memo);
-        boolean all = max;
+        boolean all = max || nftMode;
+        boolean nfts = nftMode;
+        // Those picked that the wallet holds, in their order, of which a sweep sends those that
+        // fit.
+        List<TokenNft> named = nftMode ? sending : null;
         preparing = true;
         updateSendable();
         ListenableFuture<Intent> built = walletCalls.submit(() -> {
@@ -328,8 +479,9 @@ public class TokenSendActivity extends AppCompatActivity {
             Api.CreateTransactionResponse tx;
             long left = 0;
             if (all) {
-                Api.SweepTokensResponse sweep = wallet.sweepFungible(to, category, satPerByte);
-                left = sweep.getLeftFungible();
+                Api.SweepTokensResponse sweep = nfts ? wallet.sweepNfts(to, category, named, satPerByte)
+                        : wallet.sweepFungible(to, category, satPerByte);
+                left = nfts ? sweep.getLeftNfts() : sweep.getLeftFungible();
                 tx = Api.CreateTransactionResponse.newBuilder()
                         .setSerializedTransaction(sweep.getSerializedTransaction())
                         .addAllInputValues(sweep.getInputValuesList())
@@ -339,10 +491,15 @@ public class TokenSendActivity extends AppCompatActivity {
             } else {
                 tx = wallet.createTokenTransaction(to, category, amount, 0, satPerByte);
             }
-            // As the confirmation screen does again, as what it shows must be what it signs.
-            TokenSend.of(category, to, tx.getOutputsList(), tx.getFee());
+            // As the confirmation screen does again, as what it shows must be what it signs, and
+            // the kind asked for, and of NFTs picked, only those.
+            TokenSend.of(category, to, tx.getOutputsList(), tx.getFee()).expect(nfts, named);
             Intent confirm = new Intent(getApplicationContext(), ConfirmationActivity.class);
             confirm.putExtra(ConfirmationActivity.EXTRA_TOKEN_CATEGORY, category);
+            confirm.putExtra(ConfirmationActivity.EXTRA_TOKEN_NFTS, nfts);
+            if (named != null) {
+                confirm.putStringArrayListExtra(ConfirmationActivity.EXTRA_TOKEN_PICKED, TokenSend.picks(named));
+            }
             confirm.putExtra(ConfirmationActivity.EXTRA_TOKEN_TRANSACTION, tx.toByteArray());
             confirm.putExtra(ConfirmationActivity.EXTRA_TOKEN_LEFT, left);
             confirm.putExtra("paymentAddress", to);
@@ -461,6 +618,18 @@ public class TokenSendActivity extends AppCompatActivity {
         note.setVisibility(View.VISIBLE);
     }
 
+    // showLeftNfts says, under the NFTs, how many would remain, as more coins than fit in one
+    // transaction.
+    private void showLeftNfts(int left) {
+        if (left <= 0) {
+            note.setVisibility(View.GONE);
+            return;
+        }
+        note.setText(getString(R.string.token_will_remain,
+                getResources().getQuantityString(R.plurals.token_nfts, left, left)));
+        note.setVisibility(View.VISIBLE);
+    }
+
     // showAmount fills in an amount of the token, in its decimals.
     private void showAmount(Long amount) {
         amountInput.setText(amount == null ? "" : TokenAmounts.plain(amount, decimals));
@@ -501,7 +670,7 @@ public class TokenSendActivity extends AppCompatActivity {
                 }
                 if (checked.getValid() && checked.getTokenAware()) {
                     addressLayout.setError(null);
-                    if (max) {
+                    if (max || nftMode) {
                         askMax();
                     }
                 } else if (checked.getValid()) {
@@ -524,6 +693,9 @@ public class TokenSendActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (thumbs != null) {
+            thumbs.stop();
+        }
         addressChecks.shutdownNow();
         walletCalls.shutdownNow();
         super.onDestroy();

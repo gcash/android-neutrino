@@ -45,22 +45,45 @@
                     android:textSize="40sp"
                     app:layout_anchorGravity="center_horizontal" />
 
-                <!-- A send of a token: its icon, above its amount. -->
-                <ImageView
-                    android:id="@+id/confirmTokenIcon"
-                    android:layout_width="@dimen/token_screen_icon"
-                    android:layout_height="@dimen/token_screen_icon"
+                <!-- A send of a token: its icon, or one NFT's art, or a row of the art of
+                     the NFTs, which a tap lists in full, above its amount. -->
+                <FrameLayout
+                    android:id="@+id/confirmArt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_below="@+id/sendTxt"
                     android:layout_centerHorizontal="true"
                     android:layout_marginTop="8dp"
-                    android:importantForAccessibility="no"
-                    android:visibility="gone" />
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/confirmTokenIcon"
+                        android:layout_width="@dimen/token_screen_icon"
+                        android:layout_height="@dimen/token_screen_icon"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/confirmNftThumbs"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:contentDescription="@string/nfts_see_all"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:padding="4dp"
+                        android:visibility="gone" />
+
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/confirmBchAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_below="@+id/confirmTokenIcon"
+                    android:layout_below="@+id/confirmArt"
                     android:textAlignment="center"
                     android:textColor="@android:color/white"
                     android:textSize="40sp"
@@ -90,13 +113,27 @@
                     android:textSize="13sp"
                     android:visibility="gone" />
 
+                <!-- A send of NFTs with a capability: its name, or how many have each. -->
+                <TextView
+                    android:id="@+id/confirmCapabilities"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/confirmTokenBadge"
+                    android:layout_marginStart="20dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="20dp"
+                    android:textAlignment="center"
+                    android:textColor="@android:color/white"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <!-- Shown for a Send All that left coins for another send, as they didn't all fit
                      in one transaction. -->
                 <TextView
                     android:id="@+id/sweepLeftNote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_below="@+id/confirmTokenBadge"
+                    android:layout_below="@+id/confirmCapabilities"
                     android:layout_marginStart="20dp"
                     android:layout_marginTop="12dp"
                     android:layout_marginEnd="20dp"
