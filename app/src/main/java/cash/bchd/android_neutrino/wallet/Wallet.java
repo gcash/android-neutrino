@@ -38,6 +38,7 @@ import java.util.function.Supplier;
 
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
@@ -860,6 +861,137 @@ public class Wallet {
         return stub.rescan(Api.RescanRequest.newBuilder().build());
     }
 
+    /**
+     * createTokenTransaction creates an unsigned transaction that sends the fungible amount of
+     * category, in base units, to the token-aware address addr, with satoshis on its output, or 0
+     * for the wallet's floor, paying feePerByte. The response describes the transaction's outputs.
+     */
+    public Api.CreateTransactionResponse createTokenTransaction(String addr, String category, long fungible,
+                                                                long satoshis, int feePerByte) throws Exception {
+        WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
+        Api.CreateTransactionRequest request = Api.CreateTransactionRequest.newBuilder()
+                .setAccount(0)
+                .setRequiredConfirmations(0)
+                .setSatPerKbFee(feePerByte * 1000)
+                .addOutputs(Api.CreateTransactionRequest.Output.newBuilder()
+                        .setAddress(addr)
+                        .setAmount(satoshis)
+                        .setToken(Api.CreateTransactionRequest.TokenOutput.newBuilder()
+                                .setCategory(category)
+                                .setAmount(fungible)))
+                .build();
+        return stub.createTransaction(request);
+    }
+
+    /**
+     * sweepFungible creates an unsigned transaction that sends to the token-aware address addr as
+     * much of category's fungible amount as fits in one transaction, paying feePerByte. The
+     * response says what it sends and leaves.
+     */
+    public Api.SweepTokensResponse sweepFungible(String addr, String category, int feePerByte)
+            throws Exception {
+        return sweepTokens(sweepRequest(addr, category, feePerByte)
+                .setKind(Api.SweepTokensRequest.Kind.FUNGIBLE));
+    }
+
+    /**
+     * sweepNfts creates an unsigned transaction that sends to the token-aware address addr as
+     * many of the NFTs of nfts, of category, as fit in one transaction, in their order, paying
+     * feePerByte. The response says what it sends and leaves. An empty nfts is refused, never
+     * taken for all of them: a send always names the NFTs it was shown.
+     */
+    public Api.SweepTokensResponse sweepNfts(String addr, String category, List<TokenNft> nfts,
+                                             int feePerByte) throws Exception {
+        if (nfts.isEmpty()) {
+            throw new IllegalArgumentException("no NFTs to send");
+        }
+        Api.SweepTokensRequest.Builder request = sweepRequest(addr, category, feePerByte)
+                .setKind(Api.SweepTokensRequest.Kind.NFTS);
+        for (TokenNft nft : nfts) {
+            request.addNfts(Api.SweepTokensRequest.OutPoint.newBuilder()
+                    .setTransactionHash(ByteString.copyFrom(txidToHash(nft.txid)))
+                    .setOutputIndex(nft.index));
+        }
+        return sweepTokens(request);
+    }
+
+    private static Api.SweepTokensRequest.Builder sweepRequest(String addr, String category,
+                                                               int feePerByte) {
+        return Api.SweepTokensRequest.newBuilder()
+                .setAccount(0)
+                .setSweepToAddress(addr)
+                .setCategory(category)
+                .setSatPerKbFee(feePerByte * 1000);
+    }
+
+    private Api.SweepTokensResponse sweepTokens(Api.SweepTokensRequest.Builder request) {
+        WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
+        return stub.sweepTokens(request.build());
+    }
+
+    /**
+     * FundsShort is what a send needs and what the wallet has, in satoshis, as the wallet tells
+     * when it has too little BCH for one.
+     */
+    public static final class FundsShort {
+        public final long needed;
+        public final long available;
+
+        FundsShort(long needed, long available) {
+            this.needed = needed;
+            this.available = available;
+        }
+    }
+
+    private static final Metadata.Key<String> NEEDED_SATOSHIS =
+            Metadata.Key.of("needed-satoshis", Metadata.ASCII_STRING_MARSHALLER);
+    private static final Metadata.Key<String> AVAILABLE_SATOSHIS =
+            Metadata.Key.of("available-satoshis", Metadata.ASCII_STRING_MARSHALLER);
+    private static final Metadata.Key<String> TOO_LARGE =
+            Metadata.Key.of("too-large", Metadata.ASCII_STRING_MARSHALLER);
+
+    /**
+     * fundsShort returns what a send that failed with t needed and the wallet had, when it failed
+     * as the wallet has too little BCH for it, or null.
+     */
+    public static FundsShort fundsShort(Throwable t) {
+        Status status = Status.fromThrowable(t);
+        Metadata trailers = Status.trailersFromThrowable(t);
+        if (status.getCode() != Status.Code.FAILED_PRECONDITION || trailers == null) {
+            return null;
+        }
+        try {
+            String needed = trailers.get(NEEDED_SATOSHIS);
+            String available = trailers.get(AVAILABLE_SATOSHIS);
+            if (needed == null || available == null) {
+                return null;
+            }
+            return new FundsShort(Long.parseLong(needed), Long.parseLong(available));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * isTooLarge returns whether a send failed with t as it needs more coins than fit in one
+     * transaction, as the wallet's too-large trailer says, since other failures, a refused burn
+     * among them, have the same code.
+     */
+    public static boolean isTooLarge(Throwable t) {
+        Metadata trailers = Status.trailersFromThrowable(t);
+        return Status.fromThrowable(t).getCode() == Status.Code.FAILED_PRECONDITION
+                && trailers != null && "true".equals(trailers.get(TOO_LARGE));
+    }
+
+    /**
+     * checkAddress returns what the wallet says of an address: whether it's valid for the
+     * wallet's network, and whether it's token-aware, which a send of tokens needs.
+     */
+    public Api.ValidateAddressResponse checkAddress(String addr) throws Exception {
+        WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
+        return stub.validateAddress(Api.ValidateAddressRequest.newBuilder().setAddress(addr).build());
+    }
+
     public boolean validateAddress(String addr) throws Exception {
         WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
         Api.ValidateAddressRequest request = Api.ValidateAddressRequest.newBuilder().setAddress(addr).build();
@@ -1309,6 +1441,14 @@ public class Wallet {
         byte[] txBytes = txid.toByteArray();
         reverse(txBytes);
         return BaseEncoding.base16().lowerCase().encode(txBytes);
+    }
+
+    // txidToHash reads a transaction ID as its hash in the byte order of the wire, as
+    // txidToString's inverse.
+    static byte[] txidToHash(String txid) {
+        byte[] hash = BaseEncoding.base16().lowerCase().decode(txid);
+        reverse(hash);
+        return hash;
     }
 
     /**

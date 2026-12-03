@@ -90,7 +90,8 @@ public final class TokenBalance {
         return fungible;
     }
 
-    private static TokenNft.Capability capability(Api.TokenData.Capability capability) {
+    /** capability returns the capability of an NFT as the API gives it. */
+    static TokenNft.Capability capability(Api.TokenData.Capability capability) {
         switch (capability) {
             case MUTABLE:
                 return TokenNft.Capability.MUTABLE;
