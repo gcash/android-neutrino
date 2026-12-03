@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- On a wide screen, a column in the middle, as wide as a phone held sideways, rather
+         than fields and buttons stretched across it. -->
+    <style name="Column">
+        <item name="android:layout_width">560dp</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+    </style>
+</resources>

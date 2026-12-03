@@ -10,7 +10,7 @@
 
     <RelativeLayout
         android:id="@+id/confirmationLayout"
-        android:layout_width="match_parent"
+        style="@style/Column"
         android:layout_height="match_parent">
 
         <!-- Scrolls when the details don't fit above the slider, as on a tablet held

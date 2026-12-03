@@ -34,7 +34,7 @@
         android:fillViewport="true">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            style="@style/Column"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
@@ -152,14 +152,16 @@
 
     </androidx.core.widget.NestedScrollView>
 
-    <Button
-        android:id="@+id/requestBtn"
-        android:layout_width="match_parent"
-        android:layout_height="65dp"
-        android:layout_margin="25dp"
-        android:background="@color/neonBlue"
-        android:text="@string/request"
-        android:textColor="@android:color/white"
-        android:textSize="20sp" />
+    <FrameLayout
+        style="@style/Column"
+        android:layout_height="wrap_content">
+
+        <Button
+            android:id="@+id/requestBtn"
+            style="@style/PrimaryButton"
+            android:layout_margin="25dp"
+            android:text="@string/request" />
+
+    </FrameLayout>
 
 </LinearLayout>

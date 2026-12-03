@@ -127,18 +127,20 @@
                 android:visibility="gone" />
 
             <!-- Send, at the foot of the header, under what it sends: the fungible amount. -->
-            <Button
-                android:id="@+id/tokenSend"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginStart="25dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="25dp"
-                android:background="@color/neonBlue"
-                android:text="@string/send"
-                android:textColor="@android:color/white"
-                android:textSize="20sp"
-                android:visibility="gone" />
+            <FrameLayout
+                style="@style/Column"
+                android:layout_height="wrap_content">
+
+                <Button
+                    android:id="@+id/tokenSend"
+                    style="@style/PrimaryButton"
+                    android:layout_marginStart="25dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="25dp"
+                    android:text="@string/send"
+                    android:visibility="gone" />
+
+            </FrameLayout>
 
         </LinearLayout>
 

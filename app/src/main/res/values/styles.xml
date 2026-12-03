@@ -9,6 +9,21 @@
         <item name="textInputStyle">@style/TextInput</item>
     </style>
 
+    <!-- A screen's main button, as Send. -->
+    <style name="PrimaryButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@color/neonBlue</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <!-- What a form or a confirmation holds, its fields, details and buttons, which span the
+         screen, and are a column in the middle of a wide one. -->
+    <style name="Column">
+        <item name="android:layout_width">match_parent</item>
+    </style>
+
     <!-- An error under a field or above a button, centered, in the app's red. -->
     <style name="ErrorText">
         <item name="android:layout_width">match_parent</item>
