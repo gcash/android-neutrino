@@ -104,7 +104,7 @@
     <string name="nfts_gone">The wallet no longer holds these NFTs.</string>
     <!-- Picking NFTs of a collection to send. -->
     <string name="select_nfts">Select</string>
-    <string name="select_all">Select all</string>
+    <string name="select_all">Select All</string>
     <!-- How TalkBack says whether an NFT's row is picked, while NFTs are being picked. -->
     <string name="nft_selected">Selected</string>
     <string name="nft_not_selected">Not selected</string>
@@ -124,38 +124,38 @@
     <string name="pin_locked_out">Too many invalid PIN attempts. Wait five minutes.</string>
     <string name="wrong_pin">That PIN didn\'t unlock the wallet.</string>
     <string name="sign_failed">The transaction couldn\'t be signed.</string>
-    <string name="screen_lock_confirm_payment">Confirm payment</string>
-    <string name="screen_lock_show_recovery_phrase">Show your recovery phrase</string>
+    <string name="screen_lock_confirm_payment">Confirm Payment</string>
+    <string name="screen_lock_show_recovery_phrase">Show Your Recovery Phrase</string>
     <string name="no_screen_lock_notice">This phone has no screen lock, so anyone holding it can send from this wallet.</string>
     <string name="wallet_key_missing">The key that unlocks this wallet is gone. Restore the wallet from its recovery phrase.</string>
     <string name="local_network_denied">Without the Nearby devices permission, the wallet can\'t reach %1$s on your local network.</string>
     <string name="fingerprint_key_gone">Android removed the fingerprint key that unlocked this wallet, which it does when the screen lock or the fingerprints change. Restore the wallet from its recovery phrase.</string>
-    <string name="fingerprint_prompt_title">Confirm with your fingerprint</string>
-    <string name="upgrade_title">Use your screen lock</string>
+    <string name="fingerprint_prompt_title">Confirm With Your Fingerprint</string>
+    <string name="upgrade_title">Use Your Screen Lock</string>
     <string name="upgrade_from_pin">Neutrino now protects the wallet with your phone\'s screen lock instead of its own PIN. Enter your PIN one last time to switch.</string>
     <string name="upgrade_from_fingerprint">Neutrino now protects the wallet with your phone\'s screen lock, which also lets you use your device PIN. Confirm with your fingerprint one last time to switch.</string>
     <string name="upgrade_switch">Switch</string>
     <string name="upgrade_later">Later</string>
     <string name="upgrade_done">The wallet is now protected by your screen lock.</string>
     <string name="upgrade_failed">Couldn\'t switch to the screen lock: %1$s</string>
-    <string name="restore_your_wallet">Restore your wallet</string>
+    <string name="restore_your_wallet">Restore Your Wallet</string>
     <string name="enter_your_phrase">Enter your recovery phrase of 12 to 24 words to restore your wallet.</string>
-    <string name="recovery_phrase">Recovery phrase</string>
+    <string name="recovery_phrase">Recovery Phrase</string>
     <string name="restore_word_count">A recovery phrase has 12, 15, 18, 21 or 24 words.</string>
     <string name="restore_unknown_words">Not in the recovery phrase word list: %1$s</string>
     <string name="restore_checksum">These words don\'t make a valid recovery phrase. Check each word and their order.</string>
-    <string name="wallet_birthday">Wallet birthday</string>
+    <string name="wallet_birthday">Wallet Birthday</string>
     <string name="wallet_birthday_note">The wallet looks for its coins in the blocks from this date on. A phrase that received coins before Bitcoin Cash split from Bitcoin on August 1, 2017 needs an earlier date, and earlier dates take longer to scan.</string>
-    <string name="screen_lock_restore">Restore wallet</string>
+    <string name="screen_lock_restore">Restore Wallet</string>
     <string name="confirm">CONFIRM</string>
-    <string name="your_name_optional">Your Name (optional)</string>
-    <string name="memo_optional">Memo (optional)</string>
+    <string name="your_name_optional">Your Name (Optional)</string>
+    <string name="memo_optional">Memo (Optional)</string>
     <string name="request">Request</string>
     <string name="request_bitcoin_cash">Request Bitcoin Cash</string>
     <string name="settings">Settings</string>
     <string name="string_backing_up_your_wallet_1">Backing up your wallet is the only way to restore your funds if you ever lose access to your device.</string>
     <string name="string_backing_up_your_wallet_2">All you need is a paper and pen to jot down your recovery phrase. When you\'re ready, continue to the next step.</string>
-    <string name="string_verify_your_recovery_phrase">Verify your recovery phrase</string>
+    <string name="string_verify_your_recovery_phrase">Verify Your Recovery Phrase</string>
     <string name="string_test_your_words">Let\'s test you to make sure you\'ve written it down correctly.</string>
     <string name="string_enter_the_words">Enter the following words from your recovery phrase.</string>
     <string name="string_download_orbot">Step 1: Download Orbot from the Play Store</string>
@@ -210,7 +210,7 @@
     <string name="payment_link_malformed">This payment link isn\'t written correctly, so the wallet can\'t pay it as it asks.</string>
     <string name="payment_link_expired">This payment link has expired.</string>
     <string name="payment_link_required_parameter">This payment link requires %1$s, which the wallet doesn\'t understand, so it can\'t pay it.</string>
-    <string name="tokens_held_title">This wallet holds CashTokens</string>
+    <string name="tokens_held_title">This Wallet Holds CashTokens</string>
     <string name="tab_activity">Activity</string>
     <string name="tab_tokens">Tokens</string>
     <string name="tab_nfts">NFTs</string>
@@ -233,15 +233,15 @@
     <!-- A token ID on two lines. -->
     <string name="token_id_lines" translatable="false">%1$s\n%2$s</string>
     <string name="token_id_copied">Token ID copied to clipboard.</string>
-    <string name="copy_token_id">Copy token ID</string>
+    <string name="copy_token_id">Copy Token ID</string>
     <string name="hide_token">Hide</string>
     <string name="token_hidden">Token hidden</string>
     <string name="undo">Undo</string>
-    <string name="hide_collection">Hide collection</string>
-    <string name="fetch_token_metadata">Fetch metadata</string>
+    <string name="hide_collection">Hide Collection</string>
+    <string name="fetch_token_metadata">Fetch Metadata</string>
     <string name="fetch_token_metadata_failed">The wallet couldn\'t be asked for the token\'s metadata.</string>
     <string name="fetching_token_metadata">Fetching the token\'s metadata.</string>
-    <string name="load_token_icon">Load icon</string>
+    <string name="load_token_icon">Load Icon</string>
     <string name="token_icon_failed">The token\'s icon couldn\'t be loaded.</string>
     <string name="gateways_busy">Gateways are busy, try again later.</string>
     <string name="token_no_icon">The token has no icon.</string>
@@ -249,13 +249,13 @@
     <string name="token_icon_unavailable">This collection\'s icon isn\'t available right now.</string>
     <string name="token_settings">Tokens</string>
     <string name="token_settings_summary">Loading token details and images, and IPFS gateways.</string>
-    <string name="token_auto_load">Load token details automatically</string>
-    <string name="token_auto_load_summary">Look up the tokens you receive that the app knows of, as of its release. A token\'s host sees that you asked, which could reveal your IP address. Newer tokens, and all of them with this off, wait for Fetch metadata in the token\'s menu. Takes effect when the wallet restarts.</string>
-    <string name="token_images">Token images</string>
+    <string name="token_auto_load">Auto-Load Token Details</string>
+    <string name="token_auto_load_summary">Look up the tokens you receive that the app knows of, as of its release. A token\'s host sees that you asked, which could reveal your IP address. Newer tokens, and all of them with this off, wait for Fetch Metadata in the token\'s menu. Takes effect when the wallet restarts.</string>
+    <string name="token_images">Token Images</string>
     <string name="token_images_summary">Load the icons of your tokens and the art of their NFTs. Each image\'s host sees that you asked. You can also load a token\'s from its menu.</string>
-    <string name="ipfs_gateways">IPFS gateways</string>
+    <string name="ipfs_gateways">IPFS Gateways</string>
     <string name="ipfs_gateways_invalid">None of those is an HTTPS gateway, such as ipfs.io.</string>
-    <string name="nft_storage">NFT storage</string>
+    <string name="nft_storage">NFT Storage</string>
     <string name="nft_storage_summary">Up to %1$s for what NFT collections\' registries say of their NFTs. Past it, the collections looked at longest ago are deleted, and loaded again when they\'re looked at. Takes effect the next time the wallet starts.</string>
     <string name="nft_storage_summary_unlimited">No limit on what NFT collections\' registries say of their NFTs. Takes effect the next time the wallet starts.</string>
     <string name="nft_storage_unlimited">Unlimited</string>
@@ -288,8 +288,8 @@
     </plurals>
     <!-- Puts a hidden token back on the main screen. -->
     <string name="show_token">Show</string>
-    <string name="received_token">Received token</string>
-    <string name="sent_token">Sent token</string>
+    <string name="received_token">Received Token</string>
+    <string name="sent_token">Sent Token</string>
     <string name="received_nft">Received NFT</string>
     <string name="sent_nft">Sent NFT</string>
     <!-- A transaction's memo or its first token's short ID, and how many more tokens it moved. -->
@@ -327,7 +327,7 @@
     <string name="tor_step_2_image">Orbot with VPN Mode on, and Full Device VPN circled</string>
     <string name="tor_step_3_image">Orbot\'s list of apps for VPN Mode, with Neutrino checked</string>
     <string name="tor_step_4_image">Orbot\'s settings, with Start Orbot on Boot checked</string>
-    <string name="your_recovery_phrase">Your recovery phrase</string>
+    <string name="your_recovery_phrase">Your Recovery Phrase</string>
     <string name="write_down_each_word">Write down each word in order.</string>
     <string name="tx_details_date">Date</string>
     <string name="tx_details_status">Status</string>
