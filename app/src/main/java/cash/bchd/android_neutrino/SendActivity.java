@@ -97,6 +97,8 @@ public class SendActivity extends AppCompatActivity {
     TextView balanceTxtView;
     // Why the amount can't be sent, under the amount row.
     private TextView amountError;
+    // Why the payment couldn't be built, as too little BCH for its fee, above Send, until an edit.
+    private TextView sendError;
     Amount balance;
     String fiatCurrency;
     TextInputEditText inputAmount;
@@ -137,6 +139,7 @@ public class SendActivity extends AppCompatActivity {
 
         inputAmount = findViewById(R.id.amountInput);
         amountError = findViewById(R.id.amountError);
+        sendError = findViewById(R.id.sendError);
         ImageView toggle = findViewById(R.id.toggleImage);
         amountField = new AmountField(this, inputAmount, findViewById(R.id.symbolLabel), toggle,
                 findViewById(R.id.conversionRate), network, fiatCurrency,
@@ -156,6 +159,7 @@ public class SendActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 amountField.updateConversion();
+                sendError.setVisibility(View.GONE);
                 showAmountProblem();
                 updateSendable();
             }
@@ -192,6 +196,7 @@ public class SendActivity extends AppCompatActivity {
                 // What was said of the address before goes, and Send waits for the wallet's check.
                 addressOk = false;
                 addressLayout.setError(null);
+                sendError.setVisibility(View.GONE);
                 updateSendable();
                 checkAddress(false);
             }
@@ -494,6 +499,15 @@ public class SendActivity extends AppCompatActivity {
                 updateSendable();
                 if (t instanceof AddressRules.Refused) {
                     addressLayout.setError(getString(((AddressRules.Refused) t).message));
+                    return;
+                }
+                // Too little BCH for the amount and its fee, as for all of the balance: what's
+                // missing, as the wallet works it out, the fee of the coin that would add it too.
+                Wallet.FundsShort funds = Wallet.fundsShort(t);
+                if (funds != null) {
+                    sendError.setText(getString(R.string.not_enough_bch,
+                            new Amount(funds.needed - funds.available).toString()));
+                    sendError.setVisibility(View.VISIBLE);
                     return;
                 }
                 // Say that the wallet can't be reached, as when it stopped or is starting again,
