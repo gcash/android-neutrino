@@ -85,6 +85,8 @@ public class SendActivity extends AppCompatActivity {
     private ListenableFuture<Long> balanceRequest;
     // Whether the wallet is building the payment, which Send waits for.
     private boolean preparing;
+    // Whether the wallet found the address in the field one a payment can go to.
+    private boolean addressOk;
     private Button sendButton;
     private ProgressBar sendProgress;
     private ToggleButton sendAllBtn;
@@ -154,7 +156,8 @@ public class SendActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 amountField.updateConversion();
-                amountError.setVisibility(View.GONE);
+                showAmountProblem();
+                updateSendable();
             }
         });
 
@@ -186,7 +189,17 @@ public class SendActivity extends AppCompatActivity {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
+                // What was said of the address before goes, and Send waits for the wallet's check.
+                addressOk = false;
+                addressLayout.setError(null);
+                updateSendable();
                 checkAddress(false);
+            }
+        });
+        // An address typed in that isn't one is told of once the field is left.
+        address.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                checkAddress(true);
             }
         });
 
@@ -288,6 +301,9 @@ public class SendActivity extends AppCompatActivity {
                     inputAmount.setText(balance.toString());
                     amountField.updateConversion();
                 }
+                // What the wallet couldn't check before it ran.
+                checkAddress(false);
+                showAmountProblem();
                 updateSendable();
             }
 
@@ -307,12 +323,58 @@ public class SendActivity extends AppCompatActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
-    // updateSendable has Send wait for the balance and for a payment being built, with its spinner
+    // updateSendable has Send on only for a payment that can be sent, to an address the wallet
+    // checked, of an amount the balance holds, and not while one is being built, with its spinner
     // on meanwhile, and Send All wait for the balance.
     private void updateSendable() {
-        sendButton.setEnabled(balance != null && !preparing);
+        long amount = readAmount();
+        sendButton.setEnabled(balance != null && !preparing && addressOk && amount > 0
+                && amount <= balance.getSatoshis());
         sendProgress.setVisibility(preparing ? View.VISIBLE : View.GONE);
         sendAllBtn.setEnabled(balance != null);
+    }
+
+    // readAmount returns the amount entered, in satoshis, 0 for none, or for a fiat one without a
+    // rate to read it with yet, or -1 for one that isn't an amount.
+    private long readAmount() {
+        String text = inputAmount.getText() == null ? "" : inputAmount.getText().toString().trim();
+        // A point alone is the start of an amount.
+        if (text.isEmpty() || text.equals(".") || text.equals(",")) {
+            return 0;
+        }
+        if (!amountField.showingFiat()) {
+            try {
+                return Amount.fromBCH(text).getSatoshis();
+            } catch (Exception e) {
+                return -1;
+            }
+        }
+        double fiatAmount;
+        try {
+            fiatAmount = Double.parseDouble(text.replace(",", "."));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+        try {
+            return new Amount(ExchangeRates.getInstance().convertToBCH(fiatAmount,
+                    Currency.getInstance(fiatCurrency))).getSatoshis();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    // showAmountProblem says under the amount what's wrong with it as it's typed: that it isn't
+    // one, or is more than the balance.
+    private void showAmountProblem() {
+        long amount = readAmount();
+        int problem = amount < 0 ? R.string.invalid_amount
+                : balance != null && amount > balance.getSatoshis() ? R.string.more_than_held : 0;
+        if (problem == 0) {
+            amountError.setVisibility(View.GONE);
+            return;
+        }
+        amountError.setText(problem);
+        amountError.setVisibility(View.VISIBLE);
     }
 
     // send checks what it can at once, then has the wallet check the address and build the payment
@@ -585,11 +647,13 @@ public class SendActivity extends AppCompatActivity {
                     return;
                 }
                 // An address that's valid but can't be sent to says so as it's typed.
+                addressOk = problem == 0;
                 if (problem == 0) {
                     addressLayout.setError(null);
-                } else if (showInvalid || problem != R.string.invalid_bitcoin_cash_address) {
+                } else if ((showInvalid && !text.isEmpty()) || problem != R.string.invalid_bitcoin_cash_address) {
                     addressLayout.setError(getString(problem));
                 }
+                updateSendable();
             });
         });
     }

@@ -19,4 +19,8 @@
     <color name="qrIcon">#424242</color>
     <!-- Errors, in fields and under them, in one red that reads on white. -->
     <color name="errorRed">#CC0000</color>
+    <!-- A button that's off, as Send until there's a payment it can send. -->
+    <color name="buttonOff">#C9D3D8</color>
+    <!-- A main button pressed or focused. -->
+    <color name="buttonPressed">#3A9BD0</color>
 </resources>

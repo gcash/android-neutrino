@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's main buttons: blue, darker while pressed or focused, so that a tap or a keyboard
+     shows on it, and muted while they're off, so that Send looks as it is. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/buttonOff" android:state_enabled="false" />
+    <item android:drawable="@color/buttonPressed" android:state_pressed="true" />
+    <item android:drawable="@color/buttonPressed" android:state_focused="true" />
+    <item android:drawable="@color/neonBlue" />
+</selector>

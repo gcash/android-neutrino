@@ -102,6 +102,10 @@ public class TokenSendActivity extends AppCompatActivity {
     private Long available;
     private boolean max;
     private boolean preparing;
+    // Whether the wallet found the address in the field one the tokens can go to.
+    private boolean addressOk;
+    // Whether the error says that a payment link's BCH can't go with this send.
+    private boolean linkProblemShown;
     private Network network;
     // What a payment link filled in that the form has no field for, while its address is the
     // one in the field: the BCH it asks to go with the tokens, or 0 for the floor, which the
@@ -239,7 +243,7 @@ public class TokenSendActivity extends AppCompatActivity {
         amountInput.addTextChangedListener(new Edited() {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                amountError.setVisibility(View.GONE);
+                showAmountProblem();
                 if (!max) {
                     note.setVisibility(View.GONE);
                 }
@@ -302,12 +306,21 @@ public class TokenSendActivity extends AppCompatActivity {
                     });
                     return;
                 }
+                // What was said of the address before goes, and Send waits for the wallet's check.
+                addressOk = false;
+                addressLayout.setError(null);
                 // What a link asked for goes with its address only.
                 if (linkAddress != null && !text.equals(linkAddress)) {
                     clearLink();
                 }
                 checkAddress(false);
                 updateSendable();
+            }
+        });
+        // An address typed in that isn't one is told of once the field is left.
+        address.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                checkAddress(true);
             }
         });
         memo = findViewById(R.id.memoInput);
@@ -478,6 +491,7 @@ public class TokenSendActivity extends AppCompatActivity {
         TextView line = findViewById(R.id.linkBch);
         line.setText(getString(R.string.token_link_bch, new Amount(linkSatoshis).exact()));
         line.setVisibility(linkSatoshis > 0 ? View.VISIBLE : View.GONE);
+        updateSendable();
     }
 
     // askAvailable asks the wallet what it can send of the token, and shows it: its fungible
@@ -502,7 +516,10 @@ public class TokenSendActivity extends AppCompatActivity {
                     if (max) {
                         showAmount(held.amount);
                     }
+                    showAmountProblem();
                 }
+                // What the wallet couldn't check before it ran.
+                checkAddress(false);
                 updateSendable();
             }
 
@@ -615,11 +632,24 @@ public class TokenSendActivity extends AppCompatActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
-    // updateSendable has Send wait for what's available and for a send being built, which its
-    // spinner shows.
+    // updateSendable has Send on only for a send that can be made: of something the wallet
+    // holds, to an address it checked, of an amount it holds, with a link's BCH where it can go,
+    // and not while one is being built, which its spinner shows.
     private void updateSendable() {
+        Long amount = TokenAmounts.parse(text(amountInput), decimals);
+        boolean amountOk = nftMode || max || (amount != null && amount > 0 && available != null && amount <= available);
+        // The BCH a payment link asks for, which Max and several NFTs have no one output for, is
+        // said of at once, and Send waits until it can go.
+        boolean planOk = plan(max, nftMode, nftMode && sending != null ? sending.size() : 1, linkSatoshis) != null;
+        if (!planOk) {
+            error.setText(nftMode ? R.string.payment_link_bch_one_nft : R.string.payment_link_bch_max);
+            error.setVisibility(View.VISIBLE);
+        } else if (linkProblemShown) {
+            error.setVisibility(View.GONE);
+        }
+        linkProblemShown = !planOk;
         sendButton.setEnabled(available != null && available > 0 && !preparing
-                && error.getVisibility() != View.VISIBLE);
+                && error.getVisibility() != View.VISIBLE && addressOk && amountOk);
         sendProgress.setVisibility(preparing ? View.VISIBLE : View.GONE);
         maxButton.setEnabled(available != null && !preparing);
     }
@@ -797,6 +827,23 @@ public class TokenSendActivity extends AppCompatActivity {
         amountError.setVisibility(View.VISIBLE);
     }
 
+    // showAmountProblem says under the amount what's wrong with it as it's typed: that it isn't
+    // one, or is more than the wallet holds.
+    private void showAmountProblem() {
+        String text = text(amountInput);
+        Long amount = TokenAmounts.parse(text, decimals);
+        // A point alone is the start of an amount.
+        if (nftMode || max || text.isEmpty() || text.equals(".") || text.equals(",")) {
+            amountError.setVisibility(View.GONE);
+        } else if (amount == null) {
+            showAmountError(R.string.invalid_amount);
+        } else if (available != null && amount > available) {
+            showAmountError(R.string.more_than_held);
+        } else {
+            amountError.setVisibility(View.GONE);
+        }
+    }
+
     // showError says, above Send, why the send can't be made, with Send off until the amount or
     // address changes.
     private void showError(String message) {
@@ -866,14 +913,16 @@ public class TokenSendActivity extends AppCompatActivity {
                     return;
                 }
                 int problem = AddressRules.problem(checked, true);
+                addressOk = problem == 0;
                 if (problem == 0) {
                     addressLayout.setError(null);
                     if (max || nftMode) {
                         askMax();
                     }
-                } else if (showInvalid || problem != R.string.invalid_bitcoin_cash_address) {
+                } else if ((showInvalid && !text.isEmpty()) || problem != R.string.invalid_bitcoin_cash_address) {
                     addressLayout.setError(getString(problem));
                 }
+                updateSendable();
             });
         });
     }
