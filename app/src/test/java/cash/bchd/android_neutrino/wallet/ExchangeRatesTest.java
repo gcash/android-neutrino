@@ -41,6 +41,15 @@ public class ExchangeRatesTest {
     }
 
     @Test
+    public void groupsFiatAmountsForReading() {
+        InLocale.run("en-US", () -> assertEquals("10,000,000.00", ExchangeRates.shown(500, new Amount(2000000000000L))));
+        InLocale.run("de-DE", () -> assertEquals("10.000.000,00", ExchangeRates.shown(500, new Amount(2000000000000L))));
+        InLocale.run("en-US", () -> assertEquals("135.66", ExchangeRates.shown(271.31, new Amount(50000000))));
+        InLocale.run("en-US", () -> assertEquals("0.01", ExchangeRates.shown(271.31, new Amount(3000))));
+        InLocale.run("en-US", () -> assertEquals("-1,356.55", ExchangeRates.shown(271.31, new Amount(-500000000))));
+    }
+
+    @Test
     public void fetchesSoonUntilItHasRates() {
         assertEquals(30_000, ExchangeRates.nextFetchMillis(false));
         assertEquals(300_000, ExchangeRates.nextFetchMillis(true));

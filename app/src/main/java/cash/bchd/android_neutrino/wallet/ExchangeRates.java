@@ -14,6 +14,7 @@ import java.math.RoundingMode;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
 import java.util.Currency;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -200,8 +201,13 @@ public class ExchangeRates {
         }
     }
 
+    /**
+     * getFormattedAmountInFiat returns what the amount is worth in the currency, for reading: with
+     * the currency's symbol and two decimals, grouped as the phone's language groups numbers, as
+     * token amounts are.
+     */
     public String getFormattedAmountInFiat(Amount bchAmount, Currency currencyCode) throws Exception {
-        return currencyCode.getSymbol() + getAmountInFiat(bchAmount, currencyCode);
+        return currencyCode.getSymbol() + shown(rate(currencyCode), bchAmount);
     }
 
     /**
@@ -213,8 +219,22 @@ public class ExchangeRates {
     }
 
     static String fiat(double rate, Amount bchAmount) {
-        BigDecimal value = BigDecimal.valueOf(rate).multiply(BigDecimal.valueOf(bchAmount.getSatoshis(), 8));
-        return Amount.localize(value.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        return Amount.localize(value(rate, bchAmount).toPlainString());
+    }
+
+    // shown writes what the amount is worth with two decimals, grouped, for reading only, as the
+    // amount fields don't read grouped numbers back.
+    static String shown(double rate, Amount bchAmount) {
+        NumberFormat format = NumberFormat.getNumberInstance();
+        format.setMinimumFractionDigits(2);
+        format.setMaximumFractionDigits(2);
+        return format.format(value(rate, bchAmount));
+    }
+
+    // value returns what the amount is worth at the rate, rounded half up to two decimals.
+    private static BigDecimal value(double rate, Amount bchAmount) {
+        return BigDecimal.valueOf(rate).multiply(BigDecimal.valueOf(bchAmount.getSatoshis(), 8))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     public double convertToBCH(double amount, Currency currencyCode) throws Exception {
