@@ -219,7 +219,7 @@ public class TokenSendActivity extends AppCompatActivity {
 
         sendLayout = findViewById(R.id.sendLayout);
         availableView = findViewById(R.id.sendBalance);
-        availableView.setText(R.string.token_available_loading);
+        availableView.setText(R.string.available_loading);
         // NFTs say how many are being sent instead.
         availableView.setVisibility(nftMode ? View.GONE : View.VISIBLE);
         if (nftMode) {

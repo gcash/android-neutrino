@@ -273,18 +273,18 @@ public class SendActivity extends AppCompatActivity {
     // showBalance shows the balance in the unit the amount is in, or that the wallet is still asked.
     private void showBalance() {
         if (balance == null) {
-            balanceTxtView.setText(R.string.balance_loading);
+            balanceTxtView.setText(R.string.available_loading);
             return;
         }
         if (amountField.showingFiat()) {
             try {
-                balanceTxtView.setText(getString(R.string.balance_fiat_amount, ExchangeRates.getInstance().getFormattedAmountInFiat(balance, Currency.getInstance(fiatCurrency))));
+                balanceTxtView.setText(getString(R.string.available_fiat_amount, ExchangeRates.getInstance().getFormattedAmountInFiat(balance, Currency.getInstance(fiatCurrency))));
                 return;
             } catch (Exception e) {
                 e.printStackTrace();
             }
         }
-        balanceTxtView.setText(getString(R.string.balance_bch_amount, balance.toString()));
+        balanceTxtView.setText(getString(R.string.available_bch_amount, balance.toString()));
     }
 
     // askBalance asks the wallet that runs, once one does, for the balance off the main thread, and
