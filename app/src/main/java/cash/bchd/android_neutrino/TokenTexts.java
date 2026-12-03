@@ -92,13 +92,13 @@ final class TokenTexts {
      * Mutable or Minting for one NFT, how many of each for several, as "2 Mutable, 1 Minting", or
      * null for NFTs with none.
      */
-    static String capabilities(Context ctx, List<TokenNft.Capability> sent) {
+    static String capabilities(Context ctx, List<TokenNft> sent) {
         int minting = 0;
         int mutable = 0;
-        for (TokenNft.Capability capability : sent) {
-            if (capability == TokenNft.Capability.MINTING) {
+        for (TokenNft nft : sent) {
+            if (nft.capability == TokenNft.Capability.MINTING) {
                 minting++;
-            } else if (capability == TokenNft.Capability.MUTABLE) {
+            } else if (nft.capability == TokenNft.Capability.MUTABLE) {
                 mutable++;
             }
         }

@@ -91,17 +91,6 @@
                 android:visibility="gone" />
 
             <TextView
-                android:id="@+id/nftKindExplained"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="32dp"
-                android:layout_marginEnd="32dp"
-                android:gravity="center"
-                android:textColor="@color/liteGrey"
-                android:textSize="14sp"
-                android:visibility="gone" />
-
-            <TextView
                 android:id="@+id/nftBch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

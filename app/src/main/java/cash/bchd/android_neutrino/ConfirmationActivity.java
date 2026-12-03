@@ -375,11 +375,7 @@ public class ConfirmationActivity extends AppCompatActivity {
         }
 
         // What NFTs with a capability can do, as sending them gives that away.
-        List<TokenNft.Capability> capabilities = new ArrayList<>();
-        for (TokenSend.Sent nft : send.nftsSent) {
-            capabilities.add(nft.capability);
-        }
-        String said = TokenTexts.capabilities(this, capabilities);
+        String said = TokenTexts.capabilities(this, send.nftRows());
         if (said != null) {
             TextView capabilityLines = findViewById(R.id.confirmCapabilities);
             capabilityLines.setText(said);

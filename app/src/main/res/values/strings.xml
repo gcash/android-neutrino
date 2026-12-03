@@ -266,8 +266,6 @@
     <string name="token_received">Received</string>
     <string name="nft_kind_mutable">Mutable NFT</string>
     <string name="nft_kind_minting">Minting NFT</string>
-    <string name="nft_mutable_explained">Its commitment can be changed when it\'s sent.</string>
-    <string name="nft_minting_explained">Can mint new NFTs of this token. Sending it gives that away.</string>
     <string name="nft_label_mutable">Mutable</string>
     <string name="nft_label_minting">Minting</string>
     <string name="nft_commitment">Commitment</string>

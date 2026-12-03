@@ -47,10 +47,10 @@ import cash.bchd.android_neutrino.wallet.Wallet;
 
 /**
  * NftActivity shows one of the NFTs the wallet holds, under a header like a token's screen: its
- * own art, or else its token's icon, what it can do, explained when it can do more than be held, and the BCH that
- * its output carries above the floor. Below are its commitment and token ID, which a tap copies,
- * and the transaction it came in, which a tap opens. Send, at the foot of the header, sends it. Its
- * menu copies the token ID, and hides the NFT's whole token from the main screen.
+ * own art, or else its token's icon, its capability, if it has one, and the BCH that its output
+ * carries above the floor. Below are its commitment and token ID, which a tap copies, and the
+ * transaction it came in, which a tap opens. Send, at the foot of the header, sends it. Its menu
+ * copies the token ID, and hides the NFT's whole token from the main screen.
  */
 public class NftActivity extends AppCompatActivity {
 
@@ -392,24 +392,19 @@ public class NftActivity extends AppCompatActivity {
             badgeView.setText(badge);
         }
         showDetails(meta, nft.commitment);
+        // Its capability by name, as its row and a send of it say it.
         TextView kind = findViewById(R.id.nftKind);
-        TextView explained = findViewById(R.id.nftKindExplained);
         switch (nft.capability) {
             case MINTING:
                 kind.setText(R.string.nft_kind_minting);
                 kind.setVisibility(View.VISIBLE);
-                explained.setText(R.string.nft_minting_explained);
-                explained.setVisibility(View.VISIBLE);
                 break;
             case MUTABLE:
                 kind.setText(R.string.nft_kind_mutable);
                 kind.setVisibility(View.VISIBLE);
-                explained.setText(R.string.nft_mutable_explained);
-                explained.setVisibility(View.VISIBLE);
                 break;
             default:
                 kind.setVisibility(View.GONE);
-                explained.setVisibility(View.GONE);
         }
         TextView bch = findViewById(R.id.nftBch);
         bch.setText(getString(R.string.token_bch_held, new Amount(nft.satoshisAboveFloor()).toString()));

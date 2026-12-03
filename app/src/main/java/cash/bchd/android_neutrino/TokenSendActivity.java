@@ -569,11 +569,7 @@ public class TokenSendActivity extends AppCompatActivity {
         } else {
             title.setVisibility(View.GONE);
         }
-        List<TokenNft.Capability> capabilities = new ArrayList<>();
-        for (TokenNft nft : nfts) {
-            capabilities.add(nft.capability);
-        }
-        String said = TokenTexts.capabilities(this, capabilities);
+        String said = TokenTexts.capabilities(this, nfts);
         TextView capabilityLines = findViewById(R.id.nftCapabilities);
         capabilityLines.setText(said);
         capabilityLines.setVisibility(said == null ? View.GONE : View.VISIBLE);
