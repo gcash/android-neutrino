@@ -109,6 +109,14 @@
                 android:layout_gravity="center"
                 android:text="@string/string_0_bch" />
 
+            <!-- Why the amount can't be asked for, under the whole amount row, as the send
+                 screen has it. -->
+            <TextView
+                android:id="@+id/amountError"
+                style="@style/ErrorText"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/labelLayout"
                 android:layout_width="match_parent"

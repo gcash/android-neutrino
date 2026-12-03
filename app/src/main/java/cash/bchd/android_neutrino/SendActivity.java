@@ -93,6 +93,8 @@ public class SendActivity extends AppCompatActivity {
     private static final long BALANCE_RETRY_MILLIS = 1000;
     Network network;
     TextView balanceTxtView;
+    // Why the amount can't be sent, under the amount row.
+    private TextView amountError;
     Amount balance;
     String fiatCurrency;
     TextInputEditText inputAmount;
@@ -132,6 +134,7 @@ public class SendActivity extends AppCompatActivity {
         balanceTxtView = findViewById(R.id.sendBalance);
 
         inputAmount = findViewById(R.id.amountInput);
+        amountError = findViewById(R.id.amountError);
         ImageView toggle = findViewById(R.id.toggleImage);
         amountField = new AmountField(this, inputAmount, findViewById(R.id.symbolLabel), toggle,
                 findViewById(R.id.conversionRate), network, fiatCurrency,
@@ -151,9 +154,7 @@ public class SendActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 amountField.updateConversion();
-                if (inputAmount.getText() != null && !inputAmount.getText().toString().equals("")) {
-                    inputAmount.setError(null);
-                }
+                amountError.setVisibility(View.GONE);
             }
         });
 
@@ -346,7 +347,9 @@ public class SendActivity extends AppCompatActivity {
             toSpend = null;
         }
         if (toSpend == null || toSpend.getSatoshis() == 0 || toSpend.getSatoshis() > balance.getSatoshis()) {
-            inputAmount.setError(getString(R.string.invalid_amount));
+            amountError.setText(toSpend != null && toSpend.getSatoshis() > balance.getSatoshis()
+                    ? R.string.more_than_held : R.string.invalid_amount);
+            amountError.setVisibility(View.VISIBLE);
             // The address is told of too, as it's checked as it's typed.
             checkAddress(true);
             return;

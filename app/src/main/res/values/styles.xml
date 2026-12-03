@@ -9,6 +9,17 @@
         <item name="textInputStyle">@style/TextInput</item>
     </style>
 
+    <!-- An error under a field or above a button, centered, in the app's red. -->
+    <style name="ErrorText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">25dp</item>
+        <item name="android:layout_marginEnd">25dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/errorRed</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <!-- Text fields, whose errors are in the app's red rather than the library's orange. -->
     <style name="TextInput" parent="Widget.Design.TextInputLayout">
         <item name="errorTextColor">@color/errorRed</item>

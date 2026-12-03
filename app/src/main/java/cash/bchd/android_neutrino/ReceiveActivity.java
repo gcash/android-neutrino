@@ -55,6 +55,8 @@ public class ReceiveActivity extends AppCompatActivity {
 
     String fiatCurrency;
     TextInputEditText receiveAmountInput;
+    // Why the amount can't be asked for, under the amount row.
+    private TextView amountError;
     AmountField amountField;
     Network network;
     LinearLayout receiveLayout;
@@ -88,6 +90,7 @@ public class ReceiveActivity extends AppCompatActivity {
             fiatCurrency = extras.getString("fiatCurrency");
         }
         receiveAmountInput = findViewById(R.id.receiveAmountInput);
+        amountError = findViewById(R.id.amountError);
 
         network = Settings.get(this).getNetwork();
         Networks.showBadge(this, network);
@@ -131,6 +134,7 @@ public class ReceiveActivity extends AppCompatActivity {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 amountField.updateConversion();
+                amountError.setVisibility(View.GONE);
             }
         });
 
@@ -209,7 +213,8 @@ public class ReceiveActivity extends AppCompatActivity {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            receiveAmountInput.setError(getString(R.string.invalid_amount));
+            amountError.setText(R.string.invalid_amount);
+            amountError.setVisibility(View.VISIBLE);
             return;
         }
 

@@ -127,6 +127,14 @@
                 android:layout_gravity="center"
                 android:text="@string/string_0_bch" />
 
+            <!-- Why the amount can't be sent, under the whole amount row, as the field is too
+                 narrow to hold it. -->
+            <TextView
+                android:id="@+id/amountError"
+                style="@style/ErrorText"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
             <!-- A send of a token: what doesn't fit in one transaction, or how much does, under
                  the amount. -->
             <TextView
@@ -198,13 +206,7 @@
                  above Send, which stays off until something changes. -->
             <TextView
                 android:id="@+id/sendError"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="25dp"
-                android:layout_marginEnd="25dp"
-                android:gravity="center"
-                android:textColor="@color/errorRed"
-                android:textSize="14sp"
+                style="@style/ErrorText"
                 android:visibility="gone" />
 
             <!-- The spinner shows over the middle of the button while the wallet builds the

@@ -92,13 +92,14 @@ public class TokenSendActivity extends AppCompatActivity {
     private View sendLayout;
     private TextView availableView;
     private TextInputEditText amountInput;
-    private TextInputLayout amountLayout;
     private ToggleButton maxButton;
     private TextInputEditText address;
     private TextInputLayout addressLayout;
     private TextInputEditText memo;
     private TextView note;
     private TextView error;
+    // Why the amount can't be sent, under the amount row, as the field is too narrow to hold it.
+    private TextView amountError;
     private Button sendButton;
     private ProgressBar sendProgress;
 
@@ -148,11 +149,11 @@ public class TokenSendActivity extends AppCompatActivity {
                 getResources().getDisplayMetrics()), 0);
 
         amountInput = findViewById(R.id.amountInput);
-        amountLayout = findViewById(R.id.amountLayout);
+        amountError = findViewById(R.id.amountError);
         amountInput.addTextChangedListener(new Edited() {
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                amountLayout.setError(null);
+                amountError.setVisibility(View.GONE);
                 if (!max) {
                     note.setVisibility(View.GONE);
                 }
@@ -303,11 +304,11 @@ public class TokenSendActivity extends AppCompatActivity {
         }
         Long amount = max ? available : TokenAmounts.parse(text(amountInput), decimals);
         if (amount == null || amount == 0) {
-            amountLayout.setError(getString(R.string.invalid_amount));
+            showAmountError(R.string.invalid_amount);
             return;
         }
         if (amount > available) {
-            amountLayout.setError(getString(R.string.more_than_held));
+            showAmountError(R.string.more_than_held);
             return;
         }
 
@@ -434,6 +435,12 @@ public class TokenSendActivity extends AppCompatActivity {
                 }
             }
         }, ContextCompat.getMainExecutor(this));
+    }
+
+    // showAmountError says, under the amount row, why the amount can't be sent.
+    private void showAmountError(int message) {
+        amountError.setText(message);
+        amountError.setVisibility(View.VISIBLE);
     }
 
     // showError says, above Send, why the send can't be made, with Send off until the amount or
