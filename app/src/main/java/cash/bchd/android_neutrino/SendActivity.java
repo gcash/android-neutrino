@@ -362,8 +362,9 @@ public class SendActivity extends AppCompatActivity {
         preparing = true;
         updateSendable();
         ListenableFuture<Intent> built = walletCalls.submit(() -> {
-            if (!wallet.validateAddress(to)) {
-                return null;
+            int problem = AddressRules.problem(wallet.checkAddress(to), false);
+            if (problem != 0) {
+                throw new AddressRules.Refused(problem);
             }
             byte[] serializedTx;
             long txFee;
@@ -418,10 +419,6 @@ public class SendActivity extends AppCompatActivity {
                     return;
                 }
                 updateSendable();
-                if (confirm == null) {
-                    addressLayout.setError(getString(R.string.invalid_bitcoin_cash_address));
-                    return;
-                }
                 addressLayout.setError(null);
                 confirmationScreen.launch(confirm);
             }
@@ -433,6 +430,10 @@ public class SendActivity extends AppCompatActivity {
                     return;
                 }
                 updateSendable();
+                if (t instanceof AddressRules.Refused) {
+                    addressLayout.setError(getString(((AddressRules.Refused) t).message));
+                    return;
+                }
                 // Say that the wallet can't be reached, as when it stopped or is starting again,
                 // or why bchwallet refused the transaction, such as a dust amount, when it did.
                 String message;
@@ -568,13 +569,13 @@ public class SendActivity extends AppCompatActivity {
             if (edit != addressEdits.get()) {
                 return;
             }
-            boolean valid;
+            int problem;
             try {
                 Wallet wallet = Wallet.getInstance();
                 if (wallet == null) {
                     return;
                 }
-                valid = wallet.validateAddress(text);
+                problem = AddressRules.problem(wallet.checkAddress(text), false);
             } catch (Exception e) {
                 // The wallet is starting or stopping, and the send button checks again.
                 return;
@@ -583,10 +584,11 @@ public class SendActivity extends AppCompatActivity {
                 if (edit != addressEdits.get() || isFinishing()) {
                     return;
                 }
-                if (valid) {
+                // An address that's valid but can't be sent to says so as it's typed.
+                if (problem == 0) {
                     addressLayout.setError(null);
-                } else if (showInvalid) {
-                    addressLayout.setError(getString(R.string.invalid_bitcoin_cash_address));
+                } else if (showInvalid || problem != R.string.invalid_bitcoin_cash_address) {
+                    addressLayout.setError(getString(problem));
                 }
             });
         });

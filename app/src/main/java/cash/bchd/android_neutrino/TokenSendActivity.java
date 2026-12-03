@@ -663,12 +663,9 @@ public class TokenSendActivity extends AppCompatActivity {
         preparing = true;
         updateSendable();
         ListenableFuture<Intent> built = walletCalls.submit(() -> {
-            Api.ValidateAddressResponse checked = wallet.checkAddress(to);
-            if (!checked.getValid()) {
-                throw new BadAddress(R.string.invalid_bitcoin_cash_address);
-            }
-            if (!checked.getTokenAware()) {
-                throw new BadAddress(R.string.token_address_needed);
+            int problem = AddressRules.problem(wallet.checkAddress(to), true);
+            if (problem != 0) {
+                throw new AddressRules.Refused(problem);
             }
             Api.CreateTransactionResponse tx;
             long left = 0;
@@ -736,8 +733,8 @@ public class TokenSendActivity extends AppCompatActivity {
     // for the fee, more coins than fit, with how much one transaction can send, or the wallet's
     // reason.
     private void failed(Wallet wallet, Throwable t, String to, boolean all) {
-        if (t instanceof BadAddress) {
-            addressLayout.setError(getString(((BadAddress) t).message));
+        if (t instanceof AddressRules.Refused) {
+            addressLayout.setError(getString(((AddressRules.Refused) t).message));
             return;
         }
         if (t instanceof TokenSend.UnexpectedTransaction) {
@@ -868,15 +865,14 @@ public class TokenSendActivity extends AppCompatActivity {
                 if (edit != addressEdits.get() || isFinishing()) {
                     return;
                 }
-                if (checked.getValid() && checked.getTokenAware()) {
+                int problem = AddressRules.problem(checked, true);
+                if (problem == 0) {
                     addressLayout.setError(null);
                     if (max || nftMode) {
                         askMax();
                     }
-                } else if (checked.getValid()) {
-                    addressLayout.setError(getString(R.string.token_address_needed));
-                } else if (showInvalid) {
-                    addressLayout.setError(getString(R.string.invalid_bitcoin_cash_address));
+                } else if (showInvalid || problem != R.string.invalid_bitcoin_cash_address) {
+                    addressLayout.setError(getString(problem));
                 }
             });
         });
@@ -903,15 +899,6 @@ public class TokenSendActivity extends AppCompatActivity {
 
     private static String text(TextInputEditText field) {
         return field.getText() == null ? "" : field.getText().toString().trim();
-    }
-
-    // BadAddress is an address the send can't go to, with what to say of it.
-    private static final class BadAddress extends Exception {
-        final int message;
-
-        BadAddress(int message) {
-            this.message = message;
-        }
     }
 
     // Edited is a TextWatcher that only needs onTextChanged.

@@ -1006,18 +1006,12 @@ public class Wallet {
 
     /**
      * checkAddress returns what the wallet says of an address: whether it's valid for the
-     * wallet's network, and whether it's token-aware, which a send of tokens needs.
+     * wallet's network, whether it's token-aware, which a send of tokens needs, and whether it's
+     * a legacy one and pays a script.
      */
     public Api.ValidateAddressResponse checkAddress(String addr) throws Exception {
         WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
         return stub.validateAddress(Api.ValidateAddressRequest.newBuilder().setAddress(addr).build());
-    }
-
-    public boolean validateAddress(String addr) throws Exception {
-        WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
-        Api.ValidateAddressRequest request = Api.ValidateAddressRequest.newBuilder().setAddress(addr).build();
-        Api.ValidateAddressResponse reply = stub.validateAddress(request);
-        return reply.getValid();
     }
 
     public Api.NetworkResponse network() throws Exception {
