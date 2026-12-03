@@ -597,13 +597,16 @@ public class Wallet {
     }
 
     /**
-     * currentAddresses returns the wallet's current address, plain and in the token-aware form
-     * that wallets send CashTokens to.
+     * currentAddresses returns the wallet's current address, plain, in the token-aware form
+     * that wallets send CashTokens to, and in the legacy form that older wallets ask for.
      */
     public Addresses currentAddresses() throws Exception {
         WalletServiceGrpc.WalletServiceBlockingStub stub = WalletServiceGrpc.newBlockingStub(this.channel).withCallCredentials(this.creds);
-        return Addresses.current(tokenAware -> stub.currentAddress(
-                Api.CurrentAddressRequest.newBuilder().setTokenAware(tokenAware).build()).getAddress());
+        return Addresses.current(tokenAware -> {
+            Api.CurrentAddressResponse reply = stub.currentAddress(
+                    Api.CurrentAddressRequest.newBuilder().setTokenAware(tokenAware).build());
+            return new Addresses.Answer(reply.getAddress(), reply.getLegacyAddress());
+        });
     }
 
     public ListenableFuture<Api.ChangePassphraseResponse> changePasswordAsync(String currentPw, String newPw) throws Exception {

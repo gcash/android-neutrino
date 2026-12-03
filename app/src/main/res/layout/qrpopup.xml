@@ -84,4 +84,28 @@
         android:textColor="#000"
         android:textSize="20sp" />
 
+    <!-- The card goes on below the address, also on the Tokens tab, where the toggle is
+         hidden. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#fcfcfc">
+
+        <!-- On the BCH tab, switches the address and its code to the legacy form, which older
+             wallets and services ask for, and back. -->
+        <TextView
+            android:id="@+id/legacyToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:textColor="@color/noteGrey"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="invisible" />
+    </FrameLayout>
+
 </LinearLayout>

@@ -30,6 +30,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
 import android.widget.ProgressBar;
@@ -45,6 +46,9 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -148,6 +152,8 @@ public class MainActivity extends CloseActivity {
     // Both forms of the address the popup shows, once the wallet gave them, and the request for
     // them, which closing the popup cancels.
     private Addresses popupAddresses;
+    // Whether the receive popup shows the address in its legacy form.
+    private boolean showingLegacy;
     private ListenableFuture<Addresses> addressRequest;
     // Stops the address popup's listening for payments to its address, or null.
     private Runnable listening;
@@ -606,8 +612,14 @@ public class MainActivity extends CloseActivity {
             stopListening();
         });
         qrPopup = popupWindow;
+        // It opens on CashAddr.
+        showingLegacy = false;
         qrImage = customView.findViewById(R.id.qrCodeView);
         addrText = customView.findViewById(R.id.address);
+        // Never narrower than a CashAddr, so that the popup keeps its width where a CashAddr fits
+        // on one line, as on a tablet, when the shorter legacy form shows.
+        addrText.setMinWidth((int) Math.ceil(addrText.getPaint().measureText(ADDRESS_SIZED))
+                + addrText.getPaddingLeft() + addrText.getPaddingRight());
         TabLayout forms = customView.findViewById(R.id.addressTabs);
         forms.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -685,9 +697,13 @@ public class MainActivity extends CloseActivity {
         }, ContextCompat.getMainExecutor(this));
     }
 
-    // showAddress shows the popup's address in its plain form or its token-aware one, which tapping
-    // it or its code copies, or the spinner while the wallet is asked for it.
+    // showAddress shows the popup's address in its plain form, or its legacy form while that's
+    // asked for, or its token-aware one, which tapping it or its code copies, or the spinner while
+    // the wallet is asked for it. The plain form's tab switches between CashAddr and legacy.
     private void showAddress(View popup, boolean tokenAware) {
+        // Its room is kept while there's nothing to switch, so that the popup keeps its size.
+        TextView legacyToggle = popup.findViewById(R.id.legacyToggle);
+        legacyToggle.setVisibility(View.INVISIBLE);
         TextView help = popup.findViewById(R.id.addrHelpText);
         help.setText(tokenAware ? R.string.token_address : R.string.wallet_address);
         ProgressBar loading = popup.findViewById(R.id.qrCodeLoading);
@@ -703,12 +719,36 @@ public class MainActivity extends CloseActivity {
             addrText.setOnClickListener(null);
             return;
         }
-        String address = tokenAware ? addresses.tokenAware : addresses.plain;
+        String prefix = settings.getNetwork().uriPrefix();
+        String legacy = tokenAware ? null : addresses.legacy;
+        boolean legacyShown = showingLegacy && legacy != null;
+        String address = tokenAware ? addresses.tokenAware : legacyShown ? legacy : addresses.plain;
+        if (legacyShown) {
+            help.setText(R.string.legacy_address);
+        }
         loading.setVisibility(View.GONE);
         try {
-            qrImage.setImageBitmap(QrCodes.encode(settings.getNetwork().uriPrefix() + address, size));
+            // A legacy address has no scheme, as wallets that ask for one read it bare.
+            qrImage.setImageBitmap(QrCodes.encode(legacyShown ? legacy : prefix + address, size));
         } catch (WriterException e) {
             e.printStackTrace();
+        }
+        if (legacy != null) {
+            legacyToggle.setText(legacyShown ? R.string.show_cashaddr : R.string.show_legacy);
+            legacyToggle.setVisibility(View.VISIBLE);
+            legacyToggle.setOnClickListener(v -> {
+                showingLegacy = !showingLegacy;
+                showAddress(popup, false);
+            });
+            // TalkBack says it's a button, which it is.
+            ViewCompat.setAccessibilityDelegate(legacyToggle, new AccessibilityDelegateCompat() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(@NonNull View host,
+                                                              @NonNull AccessibilityNodeInfoCompat info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(Button.class.getName());
+                }
+            });
         }
         qrImage.setOnClickListener(v -> copyToClipboard(address));
         addrText.setTextColor(Color.BLACK);
