@@ -27,8 +27,8 @@
 
     </androidx.appcompat.widget.Toolbar>
 
-    <!-- Scrolls on small screens, so that the send button can always be
-         reached, and keeps it at the bottom on larger ones. -->
+    <!-- Scrolls on small screens, above the send button, which stays in view at the
+         bottom. -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -209,37 +209,36 @@
                 style="@style/ErrorText"
                 android:visibility="gone" />
 
-            <!-- The spinner shows over the middle of the button while the wallet builds the
-                 payment: 25dp of margin, and half of what the button is taller than it. -->
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dip"
-                android:layout_weight="1">
-
-                <Button
-                    android:id="@+id/sendBtn"
-                    android:layout_width="match_parent"
-                    android:layout_height="65dp"
-                    android:layout_gravity="bottom"
-                    android:layout_margin="25dp"
-                    android:background="@color/neonBlue"
-                    android:text="@string/send"
-                    android:textColor="@android:color/white"
-                    android:textSize="20sp" />
-
-                <ProgressBar
-                    android:id="@+id/sendProgress"
-                    android:layout_width="35dp"
-                    android:layout_height="35dp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="40dp"
-                    android:indeterminateTint="@android:color/white"
-                    android:translationZ="10dp"
-                    android:visibility="gone" />
-            </FrameLayout>
-
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
+
+    <!-- The spinner shows over the middle of the button while the wallet builds the
+         payment: 25dp of margin, and half of what the button is taller than it. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <Button
+            android:id="@+id/sendBtn"
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:layout_gravity="bottom"
+            android:layout_margin="25dp"
+            android:background="@color/neonBlue"
+            android:text="@string/send"
+            android:textColor="@android:color/white"
+            android:textSize="20sp" />
+
+        <ProgressBar
+            android:id="@+id/sendProgress"
+            android:layout_width="35dp"
+            android:layout_height="35dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="40dp"
+            android:indeterminateTint="@android:color/white"
+            android:translationZ="10dp"
+            android:visibility="gone" />
+    </FrameLayout>
 
 </LinearLayout>

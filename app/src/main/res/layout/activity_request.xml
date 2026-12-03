@@ -25,8 +25,8 @@
 
     </androidx.appcompat.widget.Toolbar>
 
-    <!-- Scrolls on small screens, so that the request button can always be
-         reached at its size, and keeps it at the bottom on larger ones. -->
+    <!-- Scrolls on small screens, above the request button, which stays in view at the
+         bottom. -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -148,28 +148,18 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dip"
-                android:layout_weight="1"
-                android:gravity="center|bottom"
-                android:orientation="vertical">
-
-                <Button
-                    android:id="@+id/requestBtn"
-                    android:layout_width="match_parent"
-                    android:layout_height="65dp"
-                    android:layout_gravity="bottom"
-                    android:layout_margin="25dp"
-                    android:background="@color/neonBlue"
-                    android:text="@string/request"
-                    android:textColor="@android:color/white"
-                    android:textSize="20sp" />
-
-            </LinearLayout>
-
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
+
+    <Button
+        android:id="@+id/requestBtn"
+        android:layout_width="match_parent"
+        android:layout_height="65dp"
+        android:layout_margin="25dp"
+        android:background="@color/neonBlue"
+        android:text="@string/request"
+        android:textColor="@android:color/white"
+        android:textSize="20sp" />
 
 </LinearLayout>
