@@ -76,8 +76,8 @@ Before each release, bring the token files in `app/src/main/assets/bcmr/` up to 
 
 1. **Hints tables.** For mainnet and testnet4, on a node of that network with `--bcmrindex`
    that has finished catching up, run bchd's `bcmrhints` at a height at least 100 blocks below
-   the tip, as [bchd's guide](https://github.com/gcash/bchd/blob/master/docs/bcmr_hints.md)
-   explains:
+   the tip, or 1000 once the network has 1-minute blocks, as
+   [bchd's guide](https://github.com/gcash/bchd/blob/master/docs/bcmr_hints.md) explains:
 
    ```bash
    BCMRHINTS_RPCUSER=user BCMRHINTS_RPCPASS=pass bcmrhints --height <height> -o mainnet-hints.bin
