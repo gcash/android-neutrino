@@ -85,11 +85,6 @@
     <string name="bch_sent_with_tokens">BCH SENT WITH TOKENS</string>
     <string name="tokens_travel_with_bch">Tokens travel with a little BCH.</string>
     <string name="total_bch">TOTAL BCH</string>
-    <!-- Sending NFTs: how many, and of which token, above their art. -->
-    <plurals name="sending_nfts">
-        <item quantity="one">Sending %1$d NFT of %2$s</item>
-        <item quantity="other">Sending %1$d NFTs of %2$s</item>
-    </plurals>
     <!-- How many more NFTs than the art in a row shows. -->
     <string name="nfts_more">+%1$d</string>
     <string name="nfts_open">›</string>

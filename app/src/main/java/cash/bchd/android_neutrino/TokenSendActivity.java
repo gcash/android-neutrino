@@ -547,13 +547,12 @@ public class TokenSendActivity extends AppCompatActivity {
         available = (long) sending.size();
         if (sending.isEmpty()) {
             fitting = sending;
-            TextView what = findViewById(R.id.nftSending);
-            what.setText(R.string.nfts_gone);
+            TextView title = findViewById(R.id.nftTitle);
+            title.setText(R.string.nfts_gone);
             // Nothing is left to send, so nothing is left to fill in.
             address.setEnabled(false);
             memo.setEnabled(false);
             findViewById(R.id.nftThumbs).setVisibility(View.GONE);
-            findViewById(R.id.nftTitle).setVisibility(View.GONE);
             findViewById(R.id.nftCapabilities).setVisibility(View.GONE);
             waitingLink = null;
             return;
@@ -573,21 +572,14 @@ public class TokenSendActivity extends AppCompatActivity {
         }
     }
 
-    // showFitting shows the NFTs that one transaction sends: how many, of which token, their art,
-    // the name of one alone, and what those with a capability are.
+    // showFitting shows the NFTs that one transaction sends: their art, and under it, as on the
+    // confirmation, the name of one or how many there are, and what those with a capability are.
     private void showFitting(List<TokenNft> nfts) {
         fitting = nfts;
-        TextView what = findViewById(R.id.nftSending);
-        what.setText(getResources().getQuantityString(R.plurals.sending_nfts, nfts.size(), nfts.size(),
-                TokenLabels.title(category)));
         thumbs.show(nfts);
         TextView title = findViewById(R.id.nftTitle);
-        if (nfts.size() == 1) {
-            title.setText(TokenTexts.nftTitle(this, category, nfts.get(0).commitment));
-            title.setVisibility(View.VISIBLE);
-        } else {
-            title.setVisibility(View.GONE);
-        }
+        title.setText(nfts.size() == 1 ? TokenTexts.nftTitle(this, category, nfts.get(0).commitment)
+                : getResources().getQuantityString(R.plurals.token_nfts, nfts.size(), nfts.size()));
         String said = TokenTexts.capabilities(this, nfts);
         TextView capabilityLines = findViewById(R.id.nftCapabilities);
         capabilityLines.setText(said);
