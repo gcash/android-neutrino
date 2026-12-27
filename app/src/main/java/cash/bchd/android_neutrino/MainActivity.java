@@ -470,13 +470,13 @@ public class MainActivity extends CloseActivity {
         // show it when it showed the newest before. With nothing added it stays put, as the user
         // can be scrolling.
         LinearLayoutManager rows = mainPages.rows(MainPages.ACTIVITY);
-        boolean atTop = rows == null || rows.findFirstVisibleItemPosition() <= 0;
+        boolean atTop = rows != null && rows.findFirstVisibleItemPosition() == 0;
         List<TransactionData> shown = mAdapter.getData();
         List<TransactionData> list = TransactionList.withoutHidden(store.getData(), settings.getHiddenTokens());
         boolean newTop = TransactionRows.newTop(shown, list);
         mAdapter.setNewData(list);
         showTokens(settings.getLastTokens());
-        if (atTop && newTop && rows != null) {
+        if (atTop && newTop) {
             rows.scrollToPosition(0);
         }
         showBchPlease();

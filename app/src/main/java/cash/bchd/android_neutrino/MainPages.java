@@ -2,6 +2,7 @@ package cash.bchd.android_neutrino;
 
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -12,6 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * MainPages makes the main screen's two pages, Activity and Tokens, which its tabs switch
@@ -28,27 +32,33 @@ final class MainPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final RecyclerView.Adapter<?>[] lists;
     private final SwipeRefreshLayout.OnRefreshListener onRefresh;
     // Each page's list and pull to refresh, once the page is made.
-    private final LinearLayoutManager[] rows = new LinearLayoutManager[PAGES];
+    private final RecyclerView[] pageLists = new RecyclerView[PAGES];
     private final SwipeRefreshLayout[] refreshers = new SwipeRefreshLayout[PAGES];
     // Where the lists of a recreated screen were scrolled to, until its pages are made.
-    private final Parcelable[] savedRows = new Parcelable[PAGES];
+    private final List<SparseArray<Parcelable>> savedRows = new ArrayList<>();
 
     MainPages(RecyclerView.Adapter<?> activity, RecyclerView.Adapter<?> tokens,
               SwipeRefreshLayout.OnRefreshListener onRefresh, Bundle savedState) {
         lists = new RecyclerView.Adapter<?>[]{activity, tokens};
         this.onRefresh = onRefresh;
-        if (savedState != null) {
-            for (int page = 0; page < PAGES; page++) {
-                savedRows[page] = BundleCompat.getParcelable(savedState, STATE_ROWS + page, Parcelable.class);
-            }
+        for (int page = 0; page < PAGES; page++) {
+            savedRows.add(savedState == null ? null
+                    : BundleCompat.getSparseParcelableArray(savedState, STATE_ROWS + page, Parcelable.class));
+            // As a token's lists, each keeps where it was scrolled to until it has rows to scroll.
+            lists[page].setStateRestorationPolicy(
+                    RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         }
     }
 
     void saveState(Bundle outState) {
         for (int page = 0; page < PAGES; page++) {
-            Parcelable state = rows[page] != null ? rows[page].onSaveInstanceState() : savedRows[page];
+            SparseArray<Parcelable> state = savedRows.get(page);
+            if (pageLists[page] != null) {
+                state = new SparseArray<>();
+                pageLists[page].saveHierarchyState(state);
+            }
             if (state != null) {
-                outState.putParcelable(STATE_ROWS + page, state);
+                outState.putSparseParcelableArray(STATE_ROWS + page, state);
             }
         }
     }
@@ -57,7 +67,7 @@ final class MainPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * rows returns the layout of a page's list, or null until the page is made.
      */
     LinearLayoutManager rows(int page) {
-        return rows[page];
+        return pageLists[page] == null ? null : (LinearLayoutManager) pageLists[page].getLayoutManager();
     }
 
     /**
@@ -93,14 +103,12 @@ final class MainPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         // theme draws the dividers lighter than the screen's.
         list.addItemDecoration(new DividerItemDecoration(parent.getContext().getApplicationContext(),
                 DividerItemDecoration.VERTICAL));
-        LinearLayoutManager layout = new LinearLayoutManager(parent.getContext());
-        if (savedRows[page] != null) {
-            layout.onRestoreInstanceState(savedRows[page]);
-            savedRows[page] = null;
-        }
-        list.setLayoutManager(layout);
+        list.setLayoutManager(new LinearLayoutManager(parent.getContext()));
         list.setAdapter(lists[page]);
-        rows[page] = layout;
+        if (savedRows.get(page) != null) {
+            list.restoreHierarchyState(savedRows.get(page));
+        }
+        pageLists[page] = list;
         refreshers[page] = refresher;
         return new RecyclerView.ViewHolder(refresher) {
         };

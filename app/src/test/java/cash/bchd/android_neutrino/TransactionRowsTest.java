@@ -26,7 +26,7 @@ public class TransactionRowsTest {
         assertEquals(false, TransactionRows.newTop(shown, Arrays.asList(tx("b", 2), tx("a", 1))));
         assertEquals(false, TransactionRows.newTop(shown, Arrays.asList(tx("b", 3))));
         assertEquals(true, TransactionRows.newTop(shown, Arrays.asList(tx("c", 3), tx("b", 2), tx("a", 1))));
-        assertEquals(true, TransactionRows.newTop(Collections.emptyList(), Arrays.asList(tx("a", 1))));
+        assertEquals(false, TransactionRows.newTop(Collections.emptyList(), Arrays.asList(tx("a", 1))));
         assertEquals(false, TransactionRows.newTop(shown, Collections.emptyList()));
     }
 

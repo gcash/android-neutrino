@@ -73,13 +73,11 @@ final class TransactionRows {
     }
 
     /**
-     * newTop returns whether the transaction at the top is another one than was shown.
+     * newTop returns whether the transaction at the top is another one than was shown. The first
+     * transactions shown aren't new.
      */
     static boolean newTop(List<TransactionData> shown, List<TransactionData> txs) {
-        if (txs.isEmpty()) {
-            return false;
-        }
-        return shown.isEmpty() || !shown.get(0).getTxid().equals(txs.get(0).getTxid());
+        return !shown.isEmpty() && !txs.isEmpty() && !shown.get(0).getTxid().equals(txs.get(0).getTxid());
     }
 
     /**
