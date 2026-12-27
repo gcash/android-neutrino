@@ -90,6 +90,15 @@ final class TokenHistoryAdapter extends RecyclerView.Adapter<TransactionAdapter.
     }
 
     /**
+     * newTop returns whether the change at the top is of another transaction than was shown. The
+     * first changes shown aren't new.
+     */
+    static boolean newTop(List<Change> shown, List<Change> changes) {
+        return !shown.isEmpty() && !changes.isEmpty()
+                && !shown.get(0).tx.getTxid().equals(changes.get(0).tx.getTxid());
+    }
+
+    /**
      * setChanges shows the changes, with their confirmations at the block height, redrawing only
      * the rows that changed.
      */

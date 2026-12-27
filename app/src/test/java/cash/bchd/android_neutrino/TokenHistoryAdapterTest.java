@@ -39,4 +39,19 @@ public class TokenHistoryAdapterTest {
         assertEquals(-2, found.get(1).change.amount);
         assertEquals(Collections.emptyList(), TokenHistoryAdapter.changes(txs, "cc"));
     }
+
+    @Test
+    public void tellsWhenAnotherTransactionIsAtTheTop() {
+        TokenChange mine = new TokenChange("aa", 5, 0);
+        List<TokenHistoryAdapter.Change> none = Collections.emptyList();
+        List<TokenHistoryAdapter.Change> shown = TokenHistoryAdapter.changes(
+                Arrays.asList(tx("b", mine), tx("a", mine)), "aa");
+        List<TokenHistoryAdapter.Change> added = TokenHistoryAdapter.changes(
+                Arrays.asList(tx("c", mine), tx("b", mine), tx("a", mine)), "aa");
+
+        assertEquals(true, TokenHistoryAdapter.newTop(shown, added));
+        assertEquals(false, TokenHistoryAdapter.newTop(shown, shown));
+        assertEquals(false, TokenHistoryAdapter.newTop(none, shown));
+        assertEquals(false, TokenHistoryAdapter.newTop(shown, none));
+    }
 }

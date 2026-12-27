@@ -25,6 +25,7 @@ import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 import androidx.viewpager2.widget.ViewPager2;
@@ -479,8 +480,16 @@ public class TokenActivity extends AppCompatActivity {
 
     // showChanges shows the token's changes, in place of the spinner.
     private void showChanges(List<TokenHistoryAdapter.Change> found) {
+        // As the main screen's list, it scrolls to show a transaction added at the top when it
+        // showed the newest before, and stays put otherwise.
+        LinearLayoutManager rows = pages.rows(activityPage);
+        boolean scroll = rows != null && rows.findFirstVisibleItemPosition() == 0
+                && changes != null && TokenHistoryAdapter.newTop(changes, found);
         changes = found;
         history.setChanges(found, blockHeight);
+        if (scroll) {
+            rows.scrollToPosition(0);
+        }
         pages.setLoading(activityPage, false);
     }
 

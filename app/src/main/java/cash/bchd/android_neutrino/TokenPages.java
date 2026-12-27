@@ -60,6 +60,13 @@ final class TokenPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     /**
+     * rows returns the layout of a page's list, or null until the page is made.
+     */
+    LinearLayoutManager rows(int page) {
+        return rows[page];
+    }
+
+    /**
      * setLoading shows or hides a page's spinner, now or once the page is made.
      */
     void setLoading(int page, boolean on) {
