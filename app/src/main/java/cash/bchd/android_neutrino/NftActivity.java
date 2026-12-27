@@ -66,7 +66,12 @@ public class NftActivity extends AppCompatActivity {
     private Settings settings;
     private Network network;
     private CoordinatorLayout layout;
-    private PopupWindow detailsPopup;
+    private TransactionDetailsPopup detailsPopup;
+    // The saved transactions as this screen last read them.
+    private TransactionStore store;
+    // How often the open details look for what the wallet told the screen that listens to it.
+    private static final long FOLLOW_MS = 2000;
+    private final Runnable followDetails = this::followDetails;
     // The NFT's commitment, once it's known.
     private String commitment;
     // The NFT as the wallet holds it, which Send sends, or null once it's gone.
@@ -470,7 +475,7 @@ public class NftActivity extends AppCompatActivity {
         Network network = this.network;
         WeakReference<NftActivity> ref = new WeakReference<>(this);
         STORE_READER.execute(() -> {
-            List<TransactionData> saved = new TransactionStore(app, network).getData();
+            TransactionStore saved = new TransactionStore(app, network);
             NftActivity screen = ref.get();
             if (screen == null) {
                 return;
@@ -483,21 +488,44 @@ public class NftActivity extends AppCompatActivity {
         });
     }
 
-    private void showReceived(List<TransactionData> saved) {
+    private void showReceived(TransactionStore saved) {
+        store = saved;
+        if (detailsPopup != null) {
+            detailsPopup.follow(saved.getData(), settings.getLastBlockHeight());
+        }
         TextView received = findViewById(R.id.nftReceived);
-        for (TransactionData tx : saved) {
+        for (TransactionData tx : saved.getData()) {
             if (tx.getTxid().equals(txid)) {
                 // In the phone's language and its 12 or 24 hour clock.
                 received.setText(getString(R.string.nft_received, DateUtils.formatDateTime(this,
                         tx.getTimestamp() * 1000, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME
                                 | DateUtils.FORMAT_ABBREV_MONTH)));
-                received.setOnClickListener(v -> detailsPopup = TransactionDetailsPopup.show(this, layout, tx,
-                        settings.getLastBlockHeight(), network));
+                received.setOnClickListener(v -> openReceived(tx));
                 received.setVisibility(View.VISIBLE);
                 return;
             }
         }
         received.setVisibility(View.GONE);
+    }
+
+    private void openReceived(TransactionData tx) {
+        detailsPopup = TransactionDetailsPopup.show(this, layout, tx, settings.getLastBlockHeight(), network);
+        handler.removeCallbacks(followDetails);
+        handler.postDelayed(followDetails, FOLLOW_MS);
+    }
+
+    // followDetails keeps the open details up to date, until they close. The wallet tells another
+    // screen of its blocks and transactions, which saves them.
+    private void followDetails() {
+        if (detailsPopup.transaction() == null) {
+            return;
+        }
+        if (store.stale()) {
+            showReceived();
+        } else {
+            detailsPopup.setBlockHeight(settings.getLastBlockHeight());
+        }
+        handler.postDelayed(followDetails, FOLLOW_MS);
     }
 
     private void copyCommitment(String commitment) {

@@ -15,7 +15,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -142,7 +141,7 @@ public class TokenActivity extends AppCompatActivity {
     // until the screen has them.
     private List<TokenHistoryAdapter.Change> changes;
     private int blockHeight;
-    private PopupWindow detailsPopup;
+    private TransactionDetailsPopup detailsPopup;
     private final WalletEventListener listener = new Listener(this);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private static final ExecutorService STORE_READER = Executors.newSingleThreadExecutor();
@@ -986,6 +985,9 @@ public class TokenActivity extends AppCompatActivity {
                 if (activity.history != null) {
                     activity.history.setBlockHeight(blockHeight);
                 }
+                if (activity.detailsPopup != null) {
+                    activity.detailsPopup.setBlockHeight(blockHeight);
+                }
             });
         }
 
@@ -1016,6 +1018,9 @@ public class TokenActivity extends AppCompatActivity {
             update(activity -> {
                 if (activity.history != null) {
                     activity.showChanges(found);
+                }
+                if (activity.detailsPopup != null) {
+                    activity.detailsPopup.follow(saved, activity.blockHeight);
                 }
             });
         }

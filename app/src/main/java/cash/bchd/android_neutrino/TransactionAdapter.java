@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
@@ -46,9 +45,8 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
     private final Network network;
     // What the rows showed when the transactions or the block height were last set.
     private List<TransactionRows.Row> shownRows;
-    // The popup with a transaction's details, and the transaction, while it shows.
-    private PopupWindow detailsPopup;
-    private TransactionData detailsTx;
+    // The popup with a transaction's details, once one showed.
+    private TransactionDetailsPopup detailsPopup;
     // The art of the NFTs that rows lead with, and the tokens whose NFTs were asked about.
     private final NftArt art;
     private final Set<String> askedTypes = new HashSet<>();
@@ -95,6 +93,9 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         mDataset = data;
         shownRows = rows;
         diff.dispatchUpdatesTo(this);
+        if (detailsPopup != null) {
+            detailsPopup.follow(data, blockHeight);
+        }
     }
 
     public List<TransactionData> getData() {
@@ -111,6 +112,9 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
         DiffUtil.DiffResult diff = TransactionRows.diff(shownRows, rows);
         shownRows = rows;
         diff.dispatchUpdatesTo(this);
+        if (detailsPopup != null) {
+            detailsPopup.setBlockHeight(height);
+        }
     }
 
     // Create new views (invoked by the layout manager)
@@ -313,7 +317,6 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
      */
     void showDetails(TransactionData tx) {
         detailsPopup = TransactionDetailsPopup.show(ctx, cLayout, tx, blockHeight, network);
-        detailsTx = tx;
     }
 
     /**
@@ -321,7 +324,7 @@ public class TransactionAdapter extends RecyclerView.Adapter<TransactionAdapter.
      * to show them again.
      */
     TransactionData shownDetails() {
-        return detailsPopup != null && detailsPopup.isShowing() ? detailsTx : null;
+        return detailsPopup != null ? detailsPopup.transaction() : null;
     }
 
     /**

@@ -41,21 +41,77 @@ import cash.bchd.android_neutrino.wallet.Wallet;
 /**
  * TransactionDetailsPopup shows a transaction's details in a popup over a screen's layout: its
  * amount, how it changed the wallet's tokens, its date and status, whom it paid, its memo, its
- * ID and its page on an explorer.
+ * ID and its page on an explorer. Its status follows the transaction while it shows.
  */
 final class TransactionDetailsPopup {
 
     // The most tokens and NFTs that get a row.
     private static final int MAX_NFT_ROWS = 50;
 
-    private TransactionDetailsPopup() {
+    private final View details;
+    private final PopupWindow popupWindow;
+    private final ShownTransaction shown;
+
+    private TransactionDetailsPopup(View details, PopupWindow popupWindow, TransactionData tx) {
+        this.details = details;
+        this.popupWindow = popupWindow;
+        shown = new ShownTransaction(tx);
+    }
+
+    /**
+     * transaction returns the transaction whose details show, or null once the popup closed.
+     */
+    TransactionData transaction() {
+        return popupWindow.isShowing() ? shown.get() : null;
+    }
+
+    void dismiss() {
+        popupWindow.dismiss();
+    }
+
+    /**
+     * follow shows the transaction's status as the wallet's transactions have it now, at the block
+     * height, and closes the popup if they no longer have it, as when a double spend replaced it.
+     */
+    void follow(List<TransactionData> txs, int blockHeight) {
+        if (!popupWindow.isShowing()) {
+            return;
+        }
+        if (shown.follow(txs)) {
+            setBlockHeight(blockHeight);
+        } else {
+            popupWindow.dismiss();
+        }
+    }
+
+    /**
+     * setBlockHeight shows the transaction's status at the block height.
+     */
+    void setBlockHeight(int blockHeight) {
+        showStatus(details, shown.get(), blockHeight);
+    }
+
+    private static void showStatus(View details, TransactionData tx, int blockHeight) {
+        TextView status = details.findViewById(R.id.txDetailsStatus);
+        ImageView circle = details.findViewById(R.id.confirmationCircle);
+        int confirmations = TransactionRows.confirmations(tx, blockHeight);
+        if (confirmations <= 0) {
+            status.setText(R.string.unconfirmed);
+            circle.setImageResource(R.drawable.red_circle);
+        } else if (confirmations < 10) {
+            status.setText(R.string.pending);
+            circle.setImageResource(R.drawable.yellow_circle);
+        } else {
+            status.setText(R.string.confirmed);
+            circle.setImageResource(R.drawable.green_circle);
+        }
     }
 
     /**
      * show shows the transaction's details, with its confirmations at the block height, and
      * returns the popup.
      */
-    static PopupWindow show(Context ctx, ViewGroup layout, TransactionData tx, int blockHeight, Network network) {
+    static TransactionDetailsPopup show(Context ctx, ViewGroup layout, TransactionData tx, int blockHeight, Network network) {
         View customView = LayoutInflater.from(ctx).inflate(R.layout.txdetailspopup, layout, false);
 
         TextView bchAmount = customView.findViewById(R.id.txDetailsBchAmount);
@@ -122,20 +178,7 @@ final class TransactionDetailsPopup {
         dateView.setText(DateUtils.formatDateTime(ctx, tx.getTimestamp() * 1000, DateUtils.FORMAT_SHOW_DATE
                 | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH));
 
-        TextView status = customView.findViewById(R.id.txDetailsStatus);
-        ImageView circle = customView.findViewById(R.id.confirmationCircle);
-
-        int confirmations = TransactionRows.confirmations(tx, blockHeight);
-        if (confirmations <= 0) {
-            status.setText(R.string.unconfirmed);
-            circle.setImageResource(R.drawable.red_circle);
-        } else if (confirmations < 10) {
-            status.setText(R.string.pending);
-            circle.setImageResource(R.drawable.yellow_circle);
-        } else {
-            status.setText(R.string.confirmed);
-            circle.setImageResource(R.drawable.green_circle);
-        }
+        showStatus(customView, tx, blockHeight);
 
         // A fusion's outputs pay strangers mixing with the wallet, so its row says how large it was
         // and how much of it was the wallet's, in place of whom it paid.
@@ -170,7 +213,7 @@ final class TransactionDetailsPopup {
         PopupWindow popupWindow = open(ctx, layout, customView);
         popupWindow.setOnDismissListener(art::stop);
         showNftNames(ctx, layout, popupWindow, customView, nftTokens, draws);
-        return popupWindow;
+        return new TransactionDetailsPopup(customView, popupWindow, tx);
     }
 
     // addToken adds the row of a token's fungible amount: its icon, what to call it, with its
