@@ -2,6 +2,7 @@ package cash.bchd.android_neutrino;
 
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +14,7 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -30,31 +32,37 @@ final class TokenPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final List<Consumer<RecyclerView>> setUps;
     private final boolean[] loading;
     // Each page's list and spinner, once the page is made.
-    private final LinearLayoutManager[] rows;
+    private final RecyclerView[] pageLists;
     private final ProgressBar[] spinners;
     // Where the lists of a recreated screen were scrolled to, until its pages are made.
-    private final Parcelable[] savedRows;
+    private final List<SparseArray<Parcelable>> savedRows = new ArrayList<>();
 
     TokenPages(List<RecyclerView.Adapter<?>> lists, List<Consumer<RecyclerView>> setUps, Bundle savedState) {
         this.lists = lists;
         this.setUps = setUps;
         int pages = lists.size();
         loading = new boolean[pages];
-        rows = new LinearLayoutManager[pages];
+        pageLists = new RecyclerView[pages];
         spinners = new ProgressBar[pages];
-        savedRows = new Parcelable[pages];
-        if (savedState != null) {
-            for (int page = 0; page < pages; page++) {
-                savedRows[page] = BundleCompat.getParcelable(savedState, STATE_ROWS + page, Parcelable.class);
-            }
+        for (int page = 0; page < pages; page++) {
+            savedRows.add(savedState == null ? null
+                    : BundleCompat.getSparseParcelableArray(savedState, STATE_ROWS + page, Parcelable.class));
+            // A list keeps where it was scrolled to until it has rows to scroll, as they're found
+            // after its page is made.
+            lists.get(page).setStateRestorationPolicy(
+                    RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         }
     }
 
     void saveState(Bundle outState) {
         for (int page = 0; page < lists.size(); page++) {
-            Parcelable state = rows[page] != null ? rows[page].onSaveInstanceState() : savedRows[page];
+            SparseArray<Parcelable> state = savedRows.get(page);
+            if (pageLists[page] != null) {
+                state = new SparseArray<>();
+                pageLists[page].saveHierarchyState(state);
+            }
             if (state != null) {
-                outState.putParcelable(STATE_ROWS + page, state);
+                outState.putSparseParcelableArray(STATE_ROWS + page, state);
             }
         }
     }
@@ -63,7 +71,7 @@ final class TokenPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * rows returns the layout of a page's list, or null until the page is made.
      */
     LinearLayoutManager rows(int page) {
-        return rows[page];
+        return pageLists[page] == null ? null : (LinearLayoutManager) pageLists[page].getLayoutManager();
     }
 
     /**
@@ -89,15 +97,13 @@ final class TokenPages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         // With the application's context, as the main screen's lists have.
         list.addItemDecoration(new DividerItemDecoration(parent.getContext().getApplicationContext(),
                 DividerItemDecoration.VERTICAL));
-        LinearLayoutManager layout = new LinearLayoutManager(parent.getContext());
-        if (savedRows[page] != null) {
-            layout.onRestoreInstanceState(savedRows[page]);
-            savedRows[page] = null;
-        }
-        list.setLayoutManager(layout);
+        list.setLayoutManager(new LinearLayoutManager(parent.getContext()));
         setUps.get(page).accept(list);
         list.setAdapter(lists.get(page));
-        rows[page] = layout;
+        if (savedRows.get(page) != null) {
+            list.restoreHierarchyState(savedRows.get(page));
+        }
+        pageLists[page] = list;
         spinners[page] = view.findViewById(R.id.pageLoading);
         spinners[page].setVisibility(loading[page] ? View.VISIBLE : View.GONE);
         return new RecyclerView.ViewHolder(view) {
